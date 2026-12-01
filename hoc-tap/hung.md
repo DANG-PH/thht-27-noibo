@@ -3,6 +3,8 @@
 
 Hùng phụ trách phần **chứng minh**: trình bày lý thuyết của đề 07 bằng lời của mình, và khi thầy hỏi *"chứng minh ở đâu?"* thì mở đúng file minh chứng, đọc đúng dòng. Hùng cũng thao tác trang quản trị RabbitMQ và Postman. **Không cần sửa code Go.**
 
+> Tài liệu này nằm ở repo nội bộ `thht-27-noibo`. Mọi đường dẫn `docs/…`, `scripts/`, `cmd/` dưới đây (minh chứng, báo cáo, Postman) là trong repo backend **`thht-27`** – Hùng commit vào repo đó.
+
 ---
 
 ## 0. Cách dùng tài liệu này

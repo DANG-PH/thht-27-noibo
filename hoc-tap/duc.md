@@ -3,6 +3,8 @@
 
 Đức phụ trách phần thầy **nhìn thấy**: trang web demo. Khi bảo vệ, Đức cầm chuột và phải trả lời được: *trang lấy dữ liệu ở đâu*, *mỗi thứ trên màn hình nghĩa là gì*, *vì sao chấm này chạy tới đây mà không tới kia*. **Không cần đọc code Go.**
 
+> Tài liệu này nằm ở repo nội bộ `thht-27-noibo`. Đường dẫn `app/`, `components/`, `lib/` là trong repo giao diện **`thht-27-fe`**; `docs/`, `scripts/`, `cmd/` là trong repo backend **`thht-27`**.
+
 ---
 
 ## 0. Cách dùng tài liệu này

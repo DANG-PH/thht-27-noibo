@@ -3,7 +3,9 @@
 
 Bạn là người trả lời những câu hỏi sâu nhất khi bảo vệ: *"worker chết giữa chừng thì sao?"*, *"RabbitMQ sập thì sao?"*, *"làm sao chắc không lập trùng hóa đơn?"*, *"deploy thế nào?"*. Tài liệu này đi từ bức tranh tổng thể xuống từng dòng code quan trọng, kèm lý do của từng quyết định.
 
-Đọc kèm: [báo cáo](../bao-cao.md) mục 3 và 6, [câu hỏi vấn đáp](../van-dap.md), [kịch bản demo](../kich-ban-demo.md).
+Đọc kèm: [báo cáo](https://github.com/DANG-PH/thht-27/blob/main/docs/bao-cao.md) mục 3 và 6, [câu hỏi vấn đáp](../van-dap.md), [kịch bản demo](../kich-ban-demo.md).
+
+> Tài liệu này nằm ở repo nội bộ `thht-27-noibo`. Mọi đường dẫn `cmd/`, `internal/`, `scripts/`, `deploy/`, `docs/…` dưới đây là trong repo backend **`thht-27`**.
 
 ---
 
