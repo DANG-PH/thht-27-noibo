@@ -15,7 +15,7 @@
 
 > "Đề 07 yêu cầu Academic phát sự kiện `student.enrolled` và làm hai kịch bản độc lập: một queue chia tải cho nhiều Finance Worker, và Pub/Sub phân phối bản sao tới Finance, Notification, Analytics. Nhóm dùng RabbitMQ, backend Go, web Next.js."
 
-Chỉ vào hai thẻ kịch bản ở đầu trang: **"mỗi thông điệp → đúng một worker"** và **"mỗi subscriber đăng ký → một bản sao"**.
+Chỉ vào hai tab ở đầu trang: **(i) Message Queue** – "1 hàng đợi, 3 worker chia nhau xử lý" và **(ii) Publish/Subscribe** – "mỗi hệ thống có hàng đợi riêng, nhận bản sao".
 
 ## 2. Kịch bản (i) – Message Queue – Đức thao tác, Đăng giải thích (3 phút)
 

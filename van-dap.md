@@ -61,7 +61,7 @@ Broker xác nhận đã nhận (và lưu) thông điệp; Academic chỉ đánh 
 Broker giao cho mỗi worker tối đa 1 thông điệp chưa ack. Worker bận không bị dồn việc, worker rảnh nhận việc tiếp (fair dispatch). Đánh đổi: thông lượng thấp hơn prefetch lớn.
 
 **16. Dead-letter queue dùng khi nào? Có bắt buộc không?** [Hùng]
-Thông điệp sai hợp đồng thì thử lại vô ích → `nack(requeue=false)` → chuyển sang `academic.dead-letter` để người kiểm tra, không mất và không giao lại vô hạn. Đề 07 không bắt buộc DLQ; nhóm dùng để xử lý tình huống lỗi. → T3, header `x-death`.
+Thông điệp sai hợp đồng thì thử lại cũng không xử lý được → `nack(requeue=false)` → chuyển sang `academic.dead-letter` để người kiểm tra, không mất và không giao lại vô hạn. Đề 07 không bắt buộc DLQ; nhóm dùng để xử lý tình huống lỗi. → T3, header `x-death`.
 
 **17. Lỗi tạm thời và lỗi không sửa được khác nhau thế nào trong code?** [Đăng]
 Sai hợp đồng → DLQ ngay. Lỗi khi xử lý → lần đầu trả lại queue để thử lại; nếu đã là lần giao lại vẫn lỗi → DLQ. → `consumer.go`, hàm `process`.

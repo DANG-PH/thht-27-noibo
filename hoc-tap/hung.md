@@ -71,7 +71,7 @@ Phụ thuộc **còn lại**: định dạng thông điệp (*hợp đồng* –
 | | Message Queue (point-to-point) | Publish/Subscribe |
 |---|---|---|
 | Một thông điệp tới | Đúng **một** consumer | **Mọi** subscriber có đăng ký khớp |
-| Để làm gì | Nhiều người cùng làm **một loại việc** cho nhanh | Nhiều ứng dụng **khác nhau** cùng biết một chuyện |
+| Để làm gì | Nhiều người cùng làm **một loại việc** cho nhanh | Nhiều ứng dụng **khác nhau** cùng nhận một sự kiện |
 | RabbitMQ làm thế nào | Nhiều consumer đọc **chung một queue** | Mỗi subscriber **một queue riêng**, bind vào exchange |
 | Trong demo | Gửi 12 → W1, W2, W3 mỗi worker 4 (T1) | Gửi 5 → Finance, Notification, Analytics mỗi bên 5 (T4) |
 | Thêm consumer thì | Mỗi consumer làm **ít đi** (chia tải, T9) | Mỗi sự kiện có **thêm một bản sao** |
