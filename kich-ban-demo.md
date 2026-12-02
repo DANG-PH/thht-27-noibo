@@ -4,7 +4,7 @@
 
 - **30 phút trước:** Đăng reset dữ liệu demo để mọi số liệu bắt đầu từ 0 (dễ theo dõi hơn hàng trăm sự kiện cũ):
   `ssh root@<ip VPS>` → `cd /root/thht-27 && bash scripts/reset-demo.sh --pm2`.
-- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), tab (i), bấm nút **Trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11.
+- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), tab (i), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Để nguyên **hướng dẫn 3 bước** đang hiện (nút “hướng dẫn” nền đen) – thầy đọc lướt là biết trang làm gì; khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
 - Đăng mở terminal SSH vào VPS, gõ sẵn `pm2 ls` để kiểm tra 10 tiến trình `thht27-*` đều *online*.
 - Hùng mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ (`ssh -L 15672:127.0.0.1:15672 root@<ip>` → http://localhost:15672).
 - Nếu mạng phòng thi yếu: chạy bản trên máy (`scripts/start-all.sh` + `npm run dev` trong repo `thht-27-fe`).
@@ -20,21 +20,21 @@ Chỉ vào hai thẻ kịch bản ở đầu trang: **"mỗi thông điệp → 
 ## 2. Kịch bản (i) – Message Queue – Đức thao tác, Đăng giải thích (3 phút)
 
 1. Đức bấm **"Gửi 12 lượt"**.
-   > Đăng: "12 chấm xanh dương từ Academic vào queue `finance.work`, rồi mỗi gói chỉ chạy tới **một** worker. Prefetch = 1 nên mỗi worker giữ tối đa một thông điệp – Unacked không vượt 3."
+   > Đăng: "12 hình tròn đặc từ Academic vào queue `finance.work`, rồi mỗi hình chỉ chạy tới **một** worker. Prefetch = 1 nên mỗi worker giữ tối đa một thông điệp – 'đang xử lý dở' không vượt 3. Khung 'Vừa xảy ra' ghi mỗi worker làm bao nhiêu."
 2. Cuộn xuống **Phía nhận → Finance**: cột "Lập bởi" ghi worker nào lập hóa đơn.
 3. Đức bấm **"Gửi 12 lượt"** lần nữa; **ngay lập tức** Đăng chạy `pm2 sendSignal SIGKILL thht27-W1`.
-   > Đăng: "W1 chết khi đang giữ một thông điệp chưa ack. Broker trả thông điệp về queue và giao cho worker khác – chấm vàng, chỉ số 'Giao lại' tăng. pm2 tự bật lại W1 sau 3 giây."
+   > Đăng: "W1 chết khi đang giữ một thông điệp chưa ack. Broker trả thông điệp về queue và giao cho worker khác – hình vuông ■, chỉ số 'được giao lại' tăng, khung 'Vừa xảy ra' ghi thông điệp nào được giao lại cho ai. pm2 tự bật lại W1 sau 3 giây."
 4. Ở **Phụ lục: bằng chứng** cuối trang, tab **đối chiếu**: ô của W1 bị gạch, cùng số đó hiện ở làn khác với dấu ↻; kết luận **ĐẠT – 12/12 xử lý đúng một lần**.
 
 ## 3. Kịch bản (ii) – Publish/Subscribe – Đức thao tác, Hùng giải thích (3 phút)
 
-1. Đức chuyển sang tab **(ii)**, bấm **"6 lượt"**.
+1. Đức chuyển sang tab **(ii)**, bấm **"Gửi 6 lượt"**.
    > Hùng: "Mỗi sự kiện tới exchange rồi tách thành 4 gói – mỗi queue riêng nhận một bản sao. Hóa đơn, hộp thư, thống kê, bản đồ cùng cập nhật."
 2. Chỉ vào **nhãn binding** trên từng queue: `student.*`, `#`, `student.enrolled`.
 3. Đức chọn sinh viên SV001, bấm **"Hủy"** ở học phần TH301.
-   > Hùng: "Sự kiện `student.dropped` – chấm tím – tới Finance, Notification, Analytics nhưng **không tới Game**, vì Game chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
+   > Hùng: "Sự kiện `student.dropped` – hình tròn rỗng ○ – tới Finance, Notification, Analytics nhưng **không tới Game**, vì Game chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
 4. Mở **Phụ lục → topology**: bảng binding đọc thẳng từ broker × loại sự kiện.
-5. **Tắt một subscriber:** Đăng chạy `pm2 stop thht27-notification`; Đức bấm "6 lượt".
+5. **Tắt một subscriber:** Đăng chạy `pm2 stop thht27-notification`; Đức bấm "Gửi 6 lượt".
    > "Ô Notification chuyển “đang tắt”, Ready của `notification.events` tăng – queue giữ hộ. Các ứng dụng khác vẫn chạy."
 
    Đăng chạy `pm2 start thht27-notification` → hộp thư nhận đủ.
@@ -43,7 +43,7 @@ Chỉ vào hai thẻ kịch bản ở đầu trang: **"mỗi thông điệp → 
 
 ## 4. Tình huống lỗi nâng cao – Đăng (2,5 phút)
 
-1. **Thông điệp sai hợp đồng:** Đức bấm "Thông điệp lỗi" → chấm đỏ vào `academic.dead-letter`. Hùng mở trang quản trị RabbitMQ → queue `academic.dead-letter` → *Get messages* → header `x-death`.
+1. **Thông điệp sai hợp đồng:** Đức bấm "Gửi thông điệp lỗi" → dấu ✕ vào `academic.dead-letter` (hộp lỗi). Hùng mở trang quản trị RabbitMQ → queue `academic.dead-letter` → *Get messages* → header `x-death`.
 2. **RabbitMQ ngừng hẳn:** Đăng chạy `docker stop nmtht-rabbitmq`. Đức bấm **Đăng ký** 2–3 lần.
    > Đăng: "Broker ngừng nhưng đăng ký vẫn được nhận – Academic ghi lượt đăng ký và thông điệp vào outbox trong cùng một transaction. Ô 'Outbox chờ gửi' tăng."
 
@@ -85,6 +85,6 @@ Mở `docs/evidence/summary.txt`: **14/14 ca đạt** với RabbitMQ thật, ch�
 | Sự cố | Xử lý |
 |---|---|
 | Trang báo "Mất kết nối" | Tải lại trang; kiểm tra `pm2 ls`, `pm2 restart thht27-dashboard` |
-| Không thấy chấm chạy trên sơ đồ | Tab trình duyệt bị ẩn quá lâu – tải lại trang |
+| Không thấy hình chạy trên sơ đồ | Tab trình duyệt bị ẩn quá lâu – tải lại trang |
 | Worker không nhận việc | `pm2 restart thht27-W1 thht27-W2 thht27-W3` |
 | Mạng chậm | Chuyển sang Cách 2 (terminal) trong README – chạy `go run ./cmd/verify` |

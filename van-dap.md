@@ -40,7 +40,7 @@ Point-to-Point Channel + Competing Consumers (kịch bản i), Publish-Subscribe
 Ack là consumer báo broker "đã xử lý xong, xóa được". Ack sau khi xử lý xong thì nếu consumer chết giữa chừng, thông điệp chưa ack được giao lại cho consumer khác – không mất. → T2.
 
 **9. Worker chết giữa chừng thì sao?** [Cả nhóm]
-Kết nối đóng, thông điệp đang *Unacked* quay về queue, giao cho worker khác với cờ `redelivered`. Trên web: gói tin vàng ↻. → T2.
+Kết nối đóng, thông điệp đang *Unacked* quay về queue, giao cho worker khác với cờ `redelivered`. Trên web: hình vuông ■, chỉ số "được giao lại" tăng, khung "Vừa xảy ra" ghi thông điệp nào được giao lại cho worker nào. → T2.
 
 **10. "Cùng một thông điệp chỉ một worker xử lý" có luôn đúng không?** [Đăng]
 Chỉ đúng **khi xử lý thành công**. Nếu worker xử lý xong nhưng chết trước khi ack, thông điệp được giao lại và có thể bị xử lý hai lần. RabbitMQ chỉ bảo đảm *at-least-once*. → T11a: nhật ký báo 6/6 nhưng CSDL có 2 hóa đơn cho một sự kiện.
@@ -114,7 +114,7 @@ Giao diện do Đức sở hữu, deploy độc lập (Vercel) và chỉ nói ch
 Không. Trình duyệt gọi Dashboard API (Go) qua SSE; Dashboard đọc file nhật ký của các ứng dụng và hỏi Management API của RabbitMQ. Tắt web không ảnh hưởng luồng tích hợp.
 
 **30. Gói tin chạy trên sơ đồ có phải giả lập không?** [Đức]
-Không. Mỗi gói tin ứng với một dòng nhật ký thật vừa được ghi (published, received, rejected...). Ready/Unacked/Consumer và binding lấy trực tiếp từ broker.
+Không. Mỗi hình chạy ứng với một dòng nhật ký thật vừa được ghi (published, received, rejected...). Ready/Unacked/Consumer và binding lấy trực tiếp từ broker. Khung "Vừa xảy ra" cũng chỉ diễn giải nhật ký của lần gửi gần nhất, không có câu viết sẵn.
 
 **31. Vì sao dùng Server-Sent Events thay WebSocket?** [Đức]
 Dữ liệu chỉ đi một chiều server → trình duyệt; SSE đơn giản hơn và trình duyệt tự kết nối lại.

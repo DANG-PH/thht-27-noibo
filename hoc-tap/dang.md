@@ -556,7 +556,7 @@ Hai repo: backend `thht-27` và giao diện `thht-27-fe`. Giao diện **không**
 | Hiện tượng | Kiểm tra | Xử lý |
 |---|---|---|
 | Web "Mất kết nối" | `pm2 ls` – dashboard có online? | `pm2 restart thht27-dashboard`, tải lại trang |
-| Bấm gửi mà không có chấm chạy | `pm2 logs thht27-academic` | `pm2 restart thht27-academic` |
+| Bấm gửi mà không có hình chạy trên sơ đồ | `pm2 logs thht27-academic` | `pm2 restart thht27-academic` |
 | Worker không nhận việc | `rabbitmqctl list_queues` – consumers của `finance.work` | `pm2 restart thht27-W1 thht27-W2 thht27-W3` |
 | Quên bật lại broker | `docker ps` | `docker start nmtht-rabbitmq`, chờ 15 s: worker tự kết nối lại, outbox tự gửi bù |
 | Số liệu quá nhiều, khó nhìn | – | `bash scripts/reset-demo.sh --pm2` |
