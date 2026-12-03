@@ -4,7 +4,7 @@
 
 - **30 phút trước:** Đăng reset dữ liệu demo để mọi số liệu bắt đầu từ 0 (dễ theo dõi hơn hàng trăm sự kiện cũ):
   `ssh root@<ip VPS>` → `cd /root/thht-27 && bash scripts/reset-demo.sh --pm2`.
-- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), tab (i), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Để nguyên **hướng dẫn 3 bước** đang hiện (nút “hướng dẫn” nền đen) – thầy đọc lướt là biết trang làm gì; khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
+- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), tab (i), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Mở sẵn trang **① Giới thiệu**: mở đầu bằng hai cặp hình ở đó (30 giây) rồi bấm **Thử demo**. Ở trang Thử demo, khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
 - Đăng mở terminal SSH vào VPS, gõ sẵn `pm2 ls` để kiểm tra 10 tiến trình `thht27-*` đều *online*.
 - Hùng mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ (`ssh -L 15672:127.0.0.1:15672 root@<ip>` → http://localhost:15672).
 - Nếu mạng phòng thi yếu: chạy bản trên máy (`scripts/start-all.sh` + `npm run dev` trong repo `thht-27-fe`).
@@ -21,10 +21,10 @@ Chỉ vào hai tab ở đầu trang: **(i) Message Queue** – "1 hàng đợi, 
 
 1. Đức bấm **"Gửi 12 lượt"**.
    > Đăng: "12 hình tròn đặc từ Academic vào queue `finance.work`, rồi mỗi hình chỉ chạy tới **một** worker. Prefetch = 1 nên mỗi worker giữ tối đa một thông điệp – 'đang xử lý dở' không vượt 3. Khung 'Vừa xảy ra' ghi mỗi worker làm bao nhiêu."
-2. Cuộn xuống **Phía nhận → Finance**: cột "Lập bởi" ghi worker nào lập hóa đơn.
+2. Bấm trang **③ Ứng dụng nhận** → bảng Finance: cột "Lập bởi" ghi worker nào lập hóa đơn. Quay lại trang **② Thử demo**.
 3. Đức bấm **"Gửi 12 lượt"** lần nữa; **ngay lập tức** Đăng chạy `pm2 sendSignal SIGKILL thht27-W1`.
    > Đăng: "W1 chết khi đang giữ một thông điệp chưa ack. Broker trả thông điệp về queue và giao cho worker khác – hình vuông ■, chỉ số 'được giao lại' tăng, khung 'Vừa xảy ra' ghi thông điệp nào được giao lại cho ai. pm2 tự bật lại W1 sau 3 giây."
-4. Ở **Phụ lục: bằng chứng** cuối trang, tab **đối chiếu**: ô của W1 bị gạch, cùng số đó hiện ở làn khác với dấu ↻; kết luận **ĐẠT – 12/12 xử lý đúng một lần**.
+4. Bấm trang **④ Bằng chứng**, tab **đối chiếu**: ô của W1 bị gạch, cùng số đó hiện ở làn khác với dấu ↻; kết luận **ĐẠT – 12/12 xử lý đúng một lần**.
 
 ## 3. Kịch bản (ii) – Publish/Subscribe – Đức thao tác, Hùng giải thích (3 phút)
 
@@ -33,7 +33,7 @@ Chỉ vào hai tab ở đầu trang: **(i) Message Queue** – "1 hàng đợi, 
 2. Chỉ vào **nhãn binding** trên từng queue: `student.*`, `#`, `student.enrolled`.
 3. Đức chọn sinh viên SV001, bấm **"Hủy"** ở học phần TH301.
    > Hùng: "Sự kiện `student.dropped` – hình tròn rỗng ○ – tới Finance, Notification, Analytics nhưng **không tới Game**, vì Game chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
-4. Mở **Phụ lục → topology**: bảng binding đọc thẳng từ broker × loại sự kiện.
+4. Mở trang **④ Bằng chứng → topology**: bảng binding đọc thẳng từ broker × loại sự kiện.
 5. **Tắt một subscriber:** Đăng chạy `pm2 stop thht27-notification`; Đức bấm "Gửi 6 lượt".
    > "Ô Notification chuyển “đang tắt”, Ready của `notification.events` tăng – queue giữ hộ. Các ứng dụng khác vẫn chạy."
 
@@ -70,7 +70,7 @@ AMQP_URL="amqp://thht27:<mật khẩu>@localhost:5673/" LOG_DIR=/tmp/audit-logs 
 
 > Đăng: "Một ứng dụng hoàn toàn mới, chạy trên máy em, tự tạo queue `audit.events` và đăng ký nhận sự kiện hủy. `git status` chỉ có thư mục `cmd/audit-sub` – Academic không đổi dòng nào."
 
-Đức mở **Phụ lục → topology** trên web: có thêm queue `audit.events`, binding `student.dropped`, 1 consumer; chỉ số "Subscriber online" thành 5/5. Đức bấm **Hủy** một học phần → terminal của audit in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
+Đức mở trang **④ Bằng chứng → topology** trên web: có thêm queue `audit.events`, binding `student.dropped`, 1 consumer; chỉ số "Subscriber online" thành 5/5. Đức bấm **Hủy** một học phần → terminal của audit in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
 
 Dọn sau buổi demo: Ctrl+C, `rm -rf cmd/audit-sub`, và trên VPS `docker exec nmtht-rabbitmq rabbitmqctl delete_queue audit.events` (queue durable vẫn còn sau khi audit tắt).
 
