@@ -17,11 +17,11 @@ Repo **private**: tài liệu chỉ dành cho ba thành viên (Đăng, Đức, H
 | [phan-cong.md](phan-cong.md) | Ai làm gì, việc còn lại, việc mỗi người tự tay làm, lịch |
 | [van-dap.md](van-dap.md) | Câu hỏi vấn đáp có đáp án, đánh dấu ai trả lời |
 | [kich-ban-demo.md](kich-ban-demo.md) | Kịch bản trình diễn khoảng 12 phút, xử lý sự cố khi demo |
-| [hoc-tap/dang.pdf](hoc-tap/dang.pdf) | Đăng – backend Go, độ tin cậy, triển khai |
-| [hoc-tap/duc.pdf](hoc-tap/duc.pdf) | Đức – giao diện, Vercel, trình diễn |
-| [hoc-tap/hung.pdf](hoc-tap/hung.pdf) | Hùng – lý thuyết, kiểm thử, minh chứng |
+| [hoc-tap/dang.pdf](hoc-tap/dang.pdf) | Phạm Hải Đăng – backend, độ tin cậy, triển khai |
+| [hoc-tap/duc.pdf](hoc-tap/duc.pdf) | Phạm Minh Đức – giao diện, dữ liệu, trình diễn |
+| [hoc-tap/hung.pdf](hoc-tap/hung.pdf) | Nguyễn Việt Hùng – lý thuyết, kiểm thử, minh chứng |
 
-Mỗi tài liệu học có lộ trình 3 buổi, checklist trước buổi bảo vệ, câu hỏi tự kiểm tra và đáp án.
+Mỗi tài liệu học mới bắt đầu bằng **cùng 5 chương nền tảng**: bài toán → sơ đồ toàn cảnh → hai luồng RabbitMQ → đọc kết quả. Sau đó mới tới vai trò riêng, thứ tự đọc code/minh chứng, ba buổi thực hành và vấn đáp có đáp án. Học phần chung trước, không mở đầu bằng cấu trúc code. Ba sơ đồ SVG được nhúng sẵn trong từng PDF.
 
 ## Xuất lại PDF
 

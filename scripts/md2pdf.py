@@ -27,21 +27,23 @@ MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"
 
 # Tài liệu học có trang bìa nhỏ ở đầu.
 COVERS = {
-    "hoc-tap/dang.md": "Đăng – Backend Go, độ tin cậy, triển khai",
-    "hoc-tap/duc.md": "Đức – Giao diện, Vercel, trình diễn",
-    "hoc-tap/hung.md": "Hùng – Lý thuyết, kiểm thử, minh chứng",
+    "hoc-tap/dang.md": "Phạm Hải Đăng · Backend và vận hành",
+    "hoc-tap/duc.md": "Phạm Minh Đức · Giao diện và demo",
+    "hoc-tap/hung.md": "Nguyễn Việt Hùng · Kiểm thử và minh chứng",
 }
 
 CSS = """
 @page { size: A4; margin: 16mm 15mm 18mm; }
 * { box-sizing: border-box; }
-body { font-family: 'Be Vietnam Pro', 'Noto Sans', 'DejaVu Sans', sans-serif; font-size: 10.4pt;
-       line-height: 1.55; color: #161a22; }
-h1 { font-size: 21pt; margin: 0 0 6pt; color: #0d1426; letter-spacing: -0.01em; }
-h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #ff7a28; color: #0d1426;
+body { font-family: 'Be Vietnam Pro', 'Noto Sans', 'DejaVu Sans', sans-serif; font-size: 11pt;
+       line-height: 1.6; color: #161a22; }
+h1 { display:none; font-size: 21pt; margin: 0 0 6pt; color: #0d1426; letter-spacing: -0.01em; }
+h2 { break-before: page; font-size: 17pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #16717c; color: #0d1426;
      break-after: avoid; }
 h3 { font-size: 11.4pt; margin: 12pt 0 4pt; color: #3a47b8; break-after: avoid; }
+h2:first-of-type { break-before: auto; }
 p, li { orphans: 3; widows: 3; }
+p { margin: 7pt 0; }
 ul, ol { padding-left: 18pt; }
 li { margin: 2pt 0; }
 a { color: #3a47b8; text-decoration: none; }
@@ -53,14 +55,14 @@ pre, pre code { white-space: pre; word-break: normal; font-size: 7.3pt; }
 pre code { background: none; color: inherit; padding: 0; }
 pre.mermaid { background: #fff; color: inherit; border: 1px solid #d9dde5; text-align: center; padding: 8pt; }
 pre.mermaid svg { max-width: 100%; height: auto; }
-blockquote { margin: 8pt 0; padding: 6pt 10pt; border-left: 3px solid #ff7a28; background: #fff7f0; color: #3b2a1c; }
-table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9pt; }
+blockquote { margin: 8pt 0; padding: 6pt 10pt; border-left: 3px solid #16717c; background: #eef7f7; color: #15363d; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
 tr { page-break-inside: avoid; }
 th { background: #eef0f5; text-align: left; font-weight: 700; }
 th, td { border: 1px solid #d9dde5; padding: 4pt 6pt; vertical-align: top; }
 td, th, li, p { overflow-wrap: break-word; }
 td code, li code, p code { word-break: break-all; }
-img { display: block; max-width: 100%; max-height: 235mm; object-fit: contain; margin: 6pt auto;
+img { display: block; max-width: 100%; max-height: 105mm; object-fit: contain; margin: 6pt auto;
       border: 1px solid #d9dde5; border-radius: 6px; page-break-inside: avoid; }
 /* Đoạn chú thích đứng ngay trước ảnh thì luôn đi cùng ảnh, không bị tách sang trang trước. */
 p:has(+ p > img:only-child) { break-after: avoid; }
@@ -126,7 +128,7 @@ def build(md_path: pathlib.Path) -> pathlib.Path:
     if rel.as_posix() in COVERS:
         cover = (f'<div class="cover"><div class="k">Nhập môn Tích hợp hệ thống · Chủ đề 07 · Tài liệu học</div>'
                  f'<div class="t">{html.escape(title)}</div>'
-                 f'<div class="s">Demo: https://thht27.dangpham.id.vn · Backend: https://github.com/DANG-PH/thht-27 · Giao diện: https://github.com/DANG-PH/thht-27-fe</div></div>')
+                 f'<div class="s">Hiểu toàn cảnh → nắm phần riêng → thực hành → vấn đáp · Demo: thht27.dangpham.id.vn</div></div>')
     page = (HEAD.format(css=CSS, title=html.escape(title)) + cover + body
             + (MERMAID_INIT if has_mermaid else "") + "</body></html>")
 

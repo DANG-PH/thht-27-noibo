@@ -105,7 +105,7 @@ Mỗi ứng dụng sở hữu dữ liệu của mình, không đọc CSDL của 
 
 
 **28b. Vì sao giao diện là repo riêng, còn 9 chương trình Go lại chung một repo?** [Đăng, Đức]
-Giao diện do Đức sở hữu, deploy độc lập (Vercel) và chỉ nói chuyện với backend qua HTTP (Dashboard API) – tách repo đúng theo ranh giới sở hữu và deploy. 9 chương trình Go là các tiến trình **riêng biệt khi chạy** (chỉ giao tiếp qua RabbitMQ – đó là điều đề yêu cầu), nhưng dùng chung hợp đồng thông điệp (`internal/event`) và tầng RabbitMQ (`internal/infra/rabbitmq`, `internal/transport/consumer`); tách 9 repo thì phải phát hành các gói này thành module có phiên bản – nặng mà không thêm gì cho bài. Khi mỗi service do một nhóm riêng phát triển và deploy độc lập thì mới nên tách repo (như các service của Backend_NRO).
+Giao diện do Đức phụ trách, có repo riêng, hiện chạy trên VPS và chỉ nói chuyện với backend qua HTTP/SSE (Dashboard API) – tách repo đúng theo ranh giới sở hữu và deploy. 9 chương trình Go là các tiến trình **riêng biệt khi chạy** (chỉ giao tiếp qua RabbitMQ – đó là điều đề yêu cầu), nhưng dùng chung hợp đồng thông điệp (`internal/event`) và tầng RabbitMQ (`internal/infra/rabbitmq`, `internal/transport/consumer`); tách 9 repo thì phải phát hành các gói này thành module có phiên bản – nặng mà không thêm gì cho bài. Khi mỗi service do một nhóm riêng phát triển và deploy độc lập thì mới nên tách repo (như các service của Backend_NRO).
 ---
 
 ## D. Trang web và kiểm thử

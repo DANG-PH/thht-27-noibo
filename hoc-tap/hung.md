@@ -1,411 +1,230 @@
-# Tài liệu học – Hùng
-## Lý thuyết, kiểm thử T1–T13, minh chứng
+# Sổ tay học và bảo vệ của Nguyễn Việt Hùng
 
-Hùng phụ trách phần **chứng minh**: trình bày lý thuyết của đề 07 bằng lời của mình, và khi thầy hỏi *"chứng minh ở đâu?"* thì mở đúng file minh chứng, đọc đúng dòng. Hùng cũng thao tác trang quản trị RabbitMQ và Postman. **Không cần sửa code Go.**
+**Phần riêng:** Lý thuyết, kiểm thử và minh chứng. **Phần chung:** hiểu bài toán và cả hai luồng trước khi đọc code.
 
-> Tài liệu này nằm ở repo nội bộ `thht-27-noibo`. Mọi đường dẫn `docs/…`, `scripts/`, `cmd/` dưới đây (minh chứng, báo cáo, Postman) là trong repo backend **`thht-27`** – Hùng commit vào repo đó.
+## 1. Bắt đầu từ bài toán của nhóm
 
----
+### Câu chuyện đời thường
 
-## 0. Cách dùng tài liệu này
+Phạm Hải Đăng đăng ký **TH301 – Nhập môn tích hợp hệ thống**. Phòng đào tạo, tài chính, thông báo và thống kê đều cần biết. **Làm sao các phần mềm độc lập nhận tin và tự làm phần việc của mình?**
 
-**Lộ trình 3 buổi, mỗi buổi khoảng 1,5–2 giờ:**
+Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải gọi lần lượt từng bên. Bên nhận chậm có queue giữ hộ; thêm bên nhận không phải thêm lời gọi trong Academic.
 
-| Buổi | Đọc | Làm |
-|---|---|---|
-| 1 | Mục 1, 2 (lý thuyết) | Mở trang demo <https://thht27.dangpham.id.vn>, bấm thử, đối chiếu với từng khái niệm |
-| 2 | Mục 3 (kiểm thử, cách đọc minh chứng) | Mở từng file `docs/evidence/T*.txt`, tự đọc kết luận trước khi xem giải thích |
-| 3 | Mục 4, 5, 6 | Mở trang quản trị RabbitMQ, chạy Postman, làm phần việc tự tay |
+> Câu giới thiệu 30 giây: “Nhóm em mô phỏng đăng ký học phần. Academic phát sự kiện qua RabbitMQ. Chúng em triển khai hai kịch bản độc lập: nhiều Finance Worker chia việc trên một queue; và nhiều ứng dụng nhận bản sao qua queue riêng. Mỗi sự kiện có ID để kiểm chứng. Sau đó nhóm thêm Enrollment Audit mà không sửa publisher.”
 
-**Trước buổi bảo vệ phải làm được:**
+### Đề bắt buộc những gì?
 
-- [ ] Trình bày khác nhau giữa Message Queue và Publish/Subscribe trong 1 phút, kèm ví dụ trong demo.
-- [ ] Thuộc bảng binding ở mục 2.4 và tự suy ra queue nào nhận sự kiện nào.
-- [ ] Với mỗi yêu cầu của đề, chỉ ra ca kiểm thử và file minh chứng (mục 3.1).
-- [ ] Đọc được bảng `verify` của T2, T10, T11a (mục 3.3).
-- [ ] Mở trang quản trị RabbitMQ, chỉ binding của `academic.events` và một thư trong `academic.dead-letter`.
-- [ ] Chạy collection Postman 13/13 đạt; viết thêm 2 kiểm thử.
-- [ ] Trả lời 12 câu ở mục 8 (đáp án ở mục 9).
-
----
-
-## 1. Câu chuyện của hệ thống (nói lại được trong 1 phút)
-
-Sinh viên đăng ký học phần ở **Academic**. **Finance** (lập hóa đơn), **Notification** (báo tin), **Analytics** (thống kê), **Enrollment Audit** (nhật ký đăng ký mới) cần biết. Academic không gọi từng bên mà gửi **sự kiện** lên **RabbitMQ**; bên nào cần thì tự đăng ký nhận.
-
-- **Kịch bản (i) – Message Queue:** một hàng đợi `finance.work`, 3 Finance Worker cùng lấy việc. Mỗi sự kiện chỉ **một** worker xử lý → chia tải.
-- **Kịch bản (ii) – Publish/Subscribe:** exchange `academic.events`. Mỗi ứng dụng có hàng đợi riêng và tự đăng ký mẫu sự kiện nó cần → mỗi bên nhận **một bản sao** những sự kiện khớp đăng ký.
-- **Khi có sự cố:** worker chết → thư chưa xác nhận được giao lại; thư sai định dạng → dead-letter; subscriber tắt → hàng đợi giữ hộ; RabbitMQ ngừng → Academic vẫn nhận đăng ký nhờ outbox, gửi bù sau.
-
----
-
-## 2. Lý thuyết
-
-### 2.1. Vì sao tích hợp qua thông điệp
-
-**Gọi trực tiếp** (Academic gọi API của Finance, Notification…): Academic phải biết địa chỉ từng bên; một bên chậm hoặc sập thì đăng ký chậm hoặc lỗi theo; thêm bên mới phải sửa Academic.
-
-**Qua broker:** Academic chỉ gửi thư cho RabbitMQ rồi làm việc tiếp. Ba kiểu phụ thuộc được gỡ bỏ:
-
-| Phụ thuộc | Gọi trực tiếp | Qua broker |
-|---|---|---|
-| Thời gian | Bên nhận phải đang chạy | Bên nhận tắt thì thư chờ trong hàng đợi (T5, T7) |
-| Địa chỉ | Phải biết URL từng bên | Chỉ biết tên queue/exchange |
-| Số lượng | Thêm bên nhận phải sửa bên gửi | Bên nhận tự đăng ký (T6) |
-
-Phụ thuộc **còn lại**: định dạng thông điệp (*hợp đồng* – hai bên phải thống nhất các trường JSON) và broker (broker sập thì cả hệ thống ảnh hưởng – giảm bằng outbox, cụm nhiều broker).
-
-### 2.2. Khái niệm
-
-| Khái niệm | Định nghĩa ngắn | Trong demo |
-|---|---|---|
-| Producer | Ứng dụng gửi thông điệp | Academic |
-| Consumer / Subscriber | Ứng dụng nhận và xử lý | Finance Worker W1–W3; Finance, Notification, Analytics, Enrollment Audit |
-| Message | Gói dữ liệu gửi đi: phần đầu (header: mã, loại, thời gian) + nội dung (JSON) | `{"event_id":"ev-dfdf-006","event_type":"student.enrolled","student_id":"SV006",…}` |
-| Message Channel | Kênh logic thông điệp đi qua; hai bên chỉ biết kênh, không biết nhau | queue, exchange |
-| Message Broker | Phần mềm trung gian nhận, lưu, định tuyến, giao thông điệp | RabbitMQ 4.1 |
-| Event-driven Integration | Tích hợp bằng cách phát "điều đã xảy ra"; bên nhận tự quyết định làm gì | `student.enrolled`, `student.dropped` |
-
-### 2.3. Message Queue và Publish/Subscribe
-
-| | Message Queue (point-to-point) | Publish/Subscribe |
-|---|---|---|
-| Một thông điệp tới | Đúng **một** consumer | **Mọi** subscriber có đăng ký khớp |
-| Để làm gì | Nhiều người cùng làm **một loại việc** cho nhanh | Nhiều ứng dụng **khác nhau** cùng nhận một sự kiện |
-| RabbitMQ làm thế nào | Nhiều consumer đọc **chung một queue** | Mỗi subscriber **một queue riêng**, bind vào exchange |
-| Trong demo | Gửi 12 → W1, W2, W3 mỗi worker 4 (T1) | Gửi 5 → Finance, Notification, Analytics mỗi bên 5 (T4) |
-| Thêm consumer thì | Mỗi consumer làm **ít đi** (chia tải, T9) | Mỗi sự kiện có **thêm một bản sao** |
-
-Mẹo nhớ: **một hộp thư chung, nhiều người lấy** (queue) và **phòng phân loại chép thư vào hộp riêng của từng người** (pub/sub).
-
-### 2.4. Exchange, routing key, binding
-
-Producer không gửi thẳng vào queue mà gửi tới **exchange**, kèm **routing key** (nhãn). **Binding** là lời đăng ký: "queue này nhận những thư có nhãn khớp mẫu …".
-
-| Loại exchange | Quy tắc chép thư | Dùng ở |
-|---|---|---|
-| Default (direct, không tên) | Routing key = tên queue đích | Kịch bản (i): key `finance.work` |
-| Direct | Key phải **trùng** binding | – |
-| Fanout | Chép vào **mọi** queue đã bind, bỏ qua key | `academic.dlx` (dead-letter) |
-| **Topic** | So khớp **mẫu**: các từ cách nhau dấu chấm; `*` = đúng một từ; `#` = không hoặc nhiều từ | Kịch bản (ii): `academic.events` |
-
-**Bảng phải thuộc** – đây là yêu cầu "nhận sự kiện theo đăng ký của mình":
-
-| Queue | Binding | `student.enrolled` | `student.dropped` |
-|---|---|---|---|
-| `finance.events` | `student.*` | nhận | nhận |
-| `notification.events` | `student.*` | nhận | nhận |
-| `analytics.events` | `#` | nhận | nhận |
-| `audit.events` | `student.enrolled` | nhận | **không** |
-
-Luyện so khớp (che cột phải rồi tự trả lời):
-
-| Mẫu | Routing key | Khớp? | Vì sao |
-|---|---|---|---|
-| `student.*` | `student.enrolled` | Có | `*` thay đúng một từ `enrolled` |
-| `student.*` | `student.enrolled.late` | **Không** | Còn thừa từ `late`; `*` chỉ thay một từ |
-| `student.#` | `student.enrolled.late` | Có | `#` thay được nhiều từ |
-| `student.#` | `student` | Có | `#` thay được **không** từ nào |
-| `#` | `payment.completed` | Có | `#` khớp mọi thứ |
-| `*.enrolled` | `student.enrolled` | Có | |
-| `student.enrolled` | `student.dropped` | Không | Phải trùng từng từ |
-
-### 2.5. Độ tin cậy – mỗi cơ chế chống lại sự cố gì
-
-| Cơ chế | Nói đơn giản | Nếu không có thì | Chứng minh |
-|---|---|---|---|
-| Durable queue | Hộp thư còn sau khi RabbitMQ khởi động lại | Restart broker là mất hộp thư | T8 |
-| Persistent message | Thư được ghi xuống đĩa | Restart broker là mất thư trong hộp | T8 |
-| Publisher confirm | RabbitMQ báo lại "đã nhận thư" cho Academic | Academic không biết thư đã tới chưa | T13 |
-| Ack thủ công | Người nhận xử lý xong mới báo "xóa thư" | Nhận xong chết giữa chừng là mất việc | T2 |
-| Prefetch = 1 | Mỗi worker cầm tối đa 1 thư chưa xong | Worker chậm bị dồn thư, worker khác ngồi không | T1 |
-| Dead-letter queue | Thư hỏng sang hộp riêng để người kiểm tra | Thư hỏng bị giao đi giao lại mãi, hoặc bị vứt | T3 |
-| Tự kết nối lại | Broker restart thì worker tự kết nối lại | Phải khởi động lại tay từng worker | T12 |
-| Idempotent consumer | Người nhận nhớ mã thư đã xử lý, gặp lại thì bỏ qua | Lập trùng hóa đơn | T11a, T11b |
-| Transactional Outbox | Academic ghi thư vào sổ của mình trước, gửi sau | Broker ngừng thì đăng ký lỗi hoặc mất sự kiện | T13 |
-
-### 2.6. "Ít nhất một lần" và chống trùng
-
-RabbitMQ bảo đảm **giao ít nhất một lần** (*at-least-once*): thư chưa được xác nhận thì sẽ được giao lại. Hệ quả là **có thể giao trùng**. Ví dụ ở T11:
-
-```
-W1 nhận thư ev-004 ──► lập hóa đơn (ghi CSDL) ──► [W1 chết ở đây] ──► (chưa kịp ack)
-RabbitMQ thấy W1 mất kết nối, thư chưa ack ──► giao lại ev-004 cho W2
-W2 nhận ev-004 ──► không chống trùng: lập hóa đơn LẦN HAI (T11a)
-                └► có chống trùng: thấy ev-004 đã xử lý → bỏ qua, ack (T11b)
-```
-
-**Idempotent** nghĩa là làm một lần hay nhiều lần cũng cho cùng kết quả. Finance lưu bảng `processed_events` (mỗi `event_id` một dòng) cùng lúc với hóa đơn, nên nhận lại thư cũ thì nhận ra ngay.
-
-### 2.7. Outbox – nói đơn giản
-
-Đăng ký phải làm hai việc: **lưu vào CSDL** và **gửi thư lên RabbitMQ**. Nếu lưu xong mà gửi lỗi, Finance không bao giờ biết để lập hóa đơn. Cách giải: Academic ghi cả lượt đăng ký **và thư cần gửi** (bảng `outbox`) vào CSDL của mình trong **một** lần ghi. Một tiến trình nền đọc `outbox` và gửi dần lên RabbitMQ; broker ngừng thì thử lại tới khi được. T13: dừng RabbitMQ, đăng ký 4 lượt → API vẫn trả **202**, outbox giữ 4 thư; bật RabbitMQ → gửi bù đủ 4.
-
-### 2.8. Vì sao chọn RabbitMQ
-
-| Công cụ | Ưu | Nhược với bài này |
-|---|---|---|
-| **RabbitMQ** | Có sẵn queue, ack, lưu đĩa, dead-letter, exchange topic → làm cả hai kịch bản chỉ bằng cấu hình; trang quản trị trực quan | Thư đã ack bị xóa, không đọc lại quá khứ |
-| Kafka | Lưu log lâu, đọc lại được, thông lượng rất lớn | Nặng; không có ack từng thư hay dead-letter sẵn; quá lớn cho demo |
-| Redis Pub/Sub | Rất nhẹ | **Không lưu thư, không ack**: subscriber tắt là mất thư (trượt T5) |
-| NATS (core) | Nhẹ, nhanh | Không lưu thư; cần thêm JetStream |
-
-### 2.9. Các mẫu tích hợp (Enterprise Integration Patterns) dùng trong demo
-
-| Mẫu | Ở đâu |
+| Điều cần chứng minh | Nhìn ở đâu trong dự án? |
 |---|---|
-| Point-to-Point Channel + Competing Consumers | Kịch bản (i): `finance.work`, 3 worker |
-| Publish-Subscribe Channel | Kịch bản (ii): `academic.events` |
-| Durable Subscriber | Queue riêng durable: subscriber tắt vẫn nhận đủ khi bật lại (T5) |
-| Selective Consumer | Binding theo mẫu: Enrollment Audit chỉ nhận `student.enrolled` (T10) |
-| Guaranteed Delivery | Durable + persistent + confirm + ack |
-| Invalid Message Channel / Dead Letter Channel | `academic.dead-letter` (T3) |
-| Idempotent Receiver | `processed_events` của Finance (T11b) |
-| Transactional Outbox | `outbox` của Academic (T13) |
+| Academic phát `student.enrolled` | Lượt đăng ký, event ID và log Academic |
+| Một queue có nhiều Finance Worker | Trang Message Queue: W1, W2, W3 đọc `finance.work` |
+| Mỗi tin có một worker xử lý khi thành công | Kết quả theo event ID và số hóa đơn thật |
+| Finance, Notification, Analytics có queue riêng | Trang Pub/Sub và tab Cấu hình RabbitMQ |
+| Subscriber nhận theo đăng ký | Binding và thử sự kiện hủy |
+| Thêm subscriber không sửa publisher | Audit tự tạo queue/binding; commit chỉ thêm subscriber |
 
----
+**Phạm vi:** bài về tích hợp, không phải cổng đăng ký môn hoàn chỉnh. Tên ba thành viên nhóm, mã SV001–SV003 và giao dịch dùng để demo; chưa có đăng nhập/thanh toán.
 
-## 3. Bộ kiểm thử T1–T13
+**Thứ tự học:** mục 1–5: cả nhóm; mục 6–8: phần riêng; mục 9–10: vấn đáp.
 
-### 3.1. Yêu cầu của đề → ca kiểm thử → file minh chứng
+## 2. Một lượt đăng ký thực sự đi qua đâu?
 
-| Yêu cầu của đề 07 | Ca | File trong `docs/evidence/` |
+![Luồng toàn hệ thống: trình duyệt đến Academic, RabbitMQ và bên nhận](images/01-toan-canh.svg)
+
+Đọc các số trên hình theo thứ tự. **Dashboard không phải broker**; nó là API phục vụ trang demo và thu bằng chứng.
+
+1. Chọn **Phạm Hải Đăng**, bấm đăng ký TH301. Trình duyệt gửi HTTP đến Dashboard; Dashboard chuyển yêu cầu cho Academic.
+2. Academic tạo sự kiện, ví dụ `ev-demo-001`, rồi lưu đăng ký và sự kiện chờ gửi trong cùng một transaction. Phần lưu tin chờ này gọi là **outbox**.
+3. Academic trả **HTTP 202: đã tiếp nhận**. Lúc này chưa thể kết luận Finance đã xử lý.
+4. Relay đọc outbox và publish lên RabbitMQ. Broker xác nhận nhận tin bằng **publisher confirm**. Relay đánh dấu đã gửi.
+5. Worker hoặc subscriber nhận, kiểm tra dữ liệu, làm nghiệp vụ rồi **ack**. Ack là lời báo “đã xử lý xong” cho broker.
+6. Dashboard đọc nhật ký; riêng kịch bản Message Queue còn đối chiếu CSDL hóa đơn. Trang web thể hiện kết quả của đúng lần thử đang chọn.
+
+### Có gì trong một sự kiện?
+
+- **ID:** `ev-demo-001`, dùng theo dấu và chống xử lý trùng.
+- **Loại:** `student.enrolled`, cho biết việc xảy ra; cũng là routing key.
+- **Ai, học gì:** SV001, Phạm Hải Đăng, TH301, 3 tín chỉ.
+- **Khi nào:** `occurred_at`, thời điểm tạo sự kiện.
+
+**Nhớ ba mốc:** tiếp nhận ≠ broker nhận ≠ bên nhận xử lý. Chỉ khẳng định mốc nào đã có bằng chứng của mốc đó.
+
+## 3. Kịch bản (i): chia cùng một loại việc
+
+![Một queue chung phân việc cho ba Finance Worker](images/02-message-queue.svg)
+
+**Mục đích:** xử lý nhiều yêu cầu học phí nhanh hơn. W1, W2, W3 là ba tiến trình làm **cùng một nghiệp vụ**, không phải ba phòng ban khác nhau.
+
+Academic gửi sự kiện vào `finance.work` thông qua default exchange. Worker nào rảnh thì lấy tin tiếp theo. Prefetch = 1 nghĩa là mỗi worker chỉ giữ tối đa một tin chưa ack. Các worker dùng chung CSDL Finance để lập hóa đơn và chống xử lý trùng.
+
+### Ví dụ nhìn thấy được trên demo
+
+Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại có thể xếp hàng. Cuối lần thử, phải có 12 sự kiện được xử lý và mỗi sự kiện đúng một hóa đơn. Có thể thấy W1/W2/W3 mỗi bên 4, nhưng **chia đều tuyệt đối không phải điều kiện bắt buộc**.
+
+Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơn này là dữ liệu thật trong CSDL demo, không phải thanh toán thật.
+
+**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì broker bảo đảm ít nhất một lần giao, hệ thống phải chống trùng theo `event_id`. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và ràng buộc duy nhất trong CSDL, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
+
+> Tự kiểm tra: “Thêm W4 có làm một sự kiện tạo bốn hóa đơn không?” — Không. W4 cùng chia lượng việc của một queue; tổng số việc không tăng.
+
+## 4. Kịch bản (ii): mỗi ứng dụng nhận bản sao
+
+![Topic exchange định tuyến vào queue riêng của từng ứng dụng](images/03-pubsub.svg)
+
+**Mục đích:** cùng một việc đã xảy ra nhưng nhiều ứng dụng cần phản ứng theo cách riêng. Exchange là nơi phân phối; **queue mới là nơi giữ bản sao chờ ứng dụng nhận**.
+
+| Ứng dụng | Binding (mẫu đăng ký) | Làm gì trong bản demo? |
 |---|---|---|
-| (i) Một queue, nhiều worker; mỗi thông điệp chỉ một worker | T1 | `T1-chia-tai.txt` |
-| (i) Xử lý lỗi: worker chết | T2 | `T2-worker-chet.txt` |
-| (i) Xử lý lỗi: thông điệp sai | T3 | `T3-sai-hop-dong.txt` |
-| (i) Thông điệp không mất khi chưa có worker / broker restart | T7, T8 | `T7-T8-ben-vung.txt` |
-| (i) Thêm worker để tăng tốc | T9 | `T9-mo-rong.txt` |
-| (ii) Ít nhất 3 subscriber, mỗi bên một bản sao | T4 | `T4-pubsub.txt` |
-| (ii) Subscriber tạm ngừng | T5 | `T5-subscriber-tam-tat.txt` |
-| (ii) Thêm subscriber không sửa publisher | T6 | `T6-them-subscriber.txt` |
-| (ii) Nhận sự kiện theo đăng ký của mình | T10 | `T10-theo-dang-ky.txt` |
-| Mở rộng: xử lý trùng | T11a, T11b | `T11a-…`, `T11b-…` |
-| Mở rộng: tự kết nối lại | T12 | `T12-tu-ket-noi-lai.txt` |
-| Mở rộng: broker ngừng hẳn | T13 | `T13-outbox.txt` |
-| Tổng kết | – | `summary.txt` (**14/14 ĐẠT** trên VPS, RabbitMQ 4.1.8) |
+| Finance | `student.*` | Ghi nhận nghĩa vụ học phí qua log |
+| Notification | `student.*` | Ghi thông báo đăng ký/hủy qua log |
+| Analytics | `#` | Thống kê các lượt trong lần thử |
+| Enrollment Audit | `student.enrolled` | Nhật ký đăng ký mới, thêm sau |
 
-### 3.2. Bộ kiểm thử chạy thế nào
+`*` thay đúng một từ, `#` thay không hoặc nhiều từ. `student.enrolled` khớp cả bốn hàng trên. `student.dropped` chỉ khớp ba hàng đầu. Vì vậy nút **Hủy** giúp nhìn rõ “nhận theo đăng ký”.
 
-`scripts/e2e.sh` (khoảng 3–4 phút) xóa sạch dữ liệu demo cũ, rồi với **mỗi ca**: bật đúng các tiến trình cần (ví dụ T2 bật W1 với cờ "chết ở thư thứ 2") → gửi sự kiện bằng Academic → chờ xử lý xong → chạy công cụ `cmd/verify` đối chiếu nhật ký và CSDL → lưu kết quả vào `docs/evidence/` → ghi một dòng ĐẠT/KHÔNG ĐẠT vào `summary.txt`. Cuối cùng chạy kiểm thử đơn vị `go test ./...` nếu máy có Go. Dùng **RabbitMQ thật**, không giả lập.
+**Thêm Audit:** Audit tự tạo queue và binding. Academic vẫn gửi lên cùng exchange, không cần biết danh sách người nhận. Subscriber mới không tự có lịch sử; chỉ những queue đã tồn tại và có binding phù hợp lúc publish mới nhận bản sao.
 
-Chạy lại: trên VPS, Đăng chạy `pm2 stop deploy/ecosystem.config.js && bash scripts/e2e.sh` (script xóa dữ liệu demo nên phải dừng demo trước, chạy xong thì reset demo).
+**Phân biệt hai kịch bản:** Message Queue lập hóa đơn trong CSDL; các ứng dụng Pub/Sub hiện hoạt động từ log. Finance Pub/Sub chưa phải sổ kế toán; thông báo hủy chưa chứng minh đã hoàn tiền.
 
-### 3.3. Đọc minh chứng – bằng ví dụ thật
+## 5. Đọc màn hình và hiểu tình huống lỗi
 
-**Mỗi file có cấu trúc:** dòng `#` mô tả ca và thời điểm chạy → lệnh `$ go run ./cmd/verify …` → bảng đối chiếu → **KẾT LUẬN** → trích log của tiến trình liên quan.
+### Đọc theo thứ tự: gửi → đường đi → kết quả → bằng chứng
 
-#### Kịch bản (i) – T2: worker chết khi đang xử lý
+- **Phòng đào tạo:** nơi chủ động tạo lần thử. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
+- **Sơ đồ:** đường đi và số tin. Queue lấy số liệu toàn hệ thống; kết quả xử lý lọc theo lần thử đang chọn.
+- **Kết quả lần thử:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
+- **Bằng chứng:** Kiểm tra yêu cầu → Cấu hình RabbitMQ → Hộp lỗi → Nhật ký. Chọn event ID và lọc log khi cần giải thích một tin.
 
-```
-EVENT ID     HÓA ĐƠN TRONG CSDL  ACK XONG BỞI  DIỄN BIẾN (nhật ký)
-ev-dfdf-005  1 (W2)              W2            W2:received → W2:processed
-ev-dfdf-006  1 (W3)              W3            W1:received → W3:received(giao lại) → W3:processed(giao lại)
-...
-Được RabbitMQ giao lại: ev-dfdf-006
-Theo CSDL Finance – sự kiện có đúng 1 hóa đơn: 12/12
-KẾT LUẬN: ĐẠT – mỗi thông điệp được xử lý thành công đúng một lần.
-```
-
-Đọc dòng `ev-dfdf-006`: W1 nhận rồi chết (không có `W1:processed`); RabbitMQ **giao lại** cho W3; W3 xử lý xong; CSDL có đúng **1** hóa đơn. Cột "HÓA ĐƠN TRONG CSDL" đếm thẳng trong CSDL, không tin mỗi nhật ký. Cuối file có log của W1: `SỰ CỐ GIẢ LẬP: tiến trình chết khi đang xử lý ev-dfdf-006, CHƯA lập hóa đơn`.
-
-#### Kịch bản (i) – T11a: vì sao "KHÔNG ĐẠT" lại là đúng
-
-```
-ev-7f68-004  2 (W1, W2) ✗        W2            W1:received → W2:received(giao lại) → W2:processed(giao lại)
-Theo nhật ký – xử lý thành công đúng 1 lần: 6/6
-Theo CSDL Finance – sự kiện có đúng 1 hóa đơn: 5/6
-KẾT LUẬN: KHÔNG ĐẠT – nhật ký ack trông đúng nhưng CSDL có hóa đơn LẬP TRÙNG
-```
-
-T11a **cố ý tắt chống trùng** để chứng minh vấn đề có thật: W1 lập hóa đơn rồi chết trước khi xác nhận → W2 nhận lại và lập lần hai → CSDL có **2** hóa đơn. Nhìn nhật ký ack thì tưởng đúng (6/6), chỉ đếm CSDL mới thấy sai. `verify` phát hiện ra lỗi → **ca kiểm thử đạt** (kết quả đúng như dự đoán), nên `summary.txt` ghi T11a ĐẠT. T11b bật chống trùng: cùng tình huống, lần nhận lại bị chặn (`duplicate`), mỗi sự kiện đúng 1 hóa đơn.
-
-#### Kịch bản (ii) – T10: nhận theo đăng ký
-
-```
---- Binding của exchange academic.events (lấy từ broker):
-academic.events  audit.events          student.enrolled
-...
-EVENT ID     LOẠI     analytics  finance  game               notification
-ev-aacc-001  dropped  ✓          ✓        – (không đăng ký)  ✓
-  game           0/0   (binding "student.enrolled")
---- Log của Enrollment Audit không có sự kiện hủy nào (grep 'dropped' phải rỗng):
-0
-```
-
-Sự kiện hủy tới Analytics, Finance, Notification (✓) nhưng **không tới Enrollment Audit** (`–`, đúng thiết kế vì binding `student.enrolled`). Dòng `0/0` nghĩa là Enrollment Audit không phải nhận sự kiện nào và cũng không nhận sự kiện nào. Dòng `0` cuối cùng: tìm chữ `dropped` trong log Enrollment Audit không thấy lần nào.
-
-| Ký hiệu trong bảng (ii) | Nghĩa |
+| Từ trên màn hình | Hiểu đơn giản |
 |---|---|
-| `✓` | Đã xử lý |
-| `…` | Đã nhận, đang xử lý |
-| `✗` | Lẽ ra phải nhận mà chưa có (ví dụ subscriber đang tắt) |
-| `–` | Không đăng ký loại sự kiện này – đúng thiết kế |
-| `·` | Subscriber tham gia **sau** lần gửi này – đúng thiết kế (T6) |
+| Ready / chờ | Tin còn trong queue, chưa giao |
+| Unacked / đang xử lý | Đã giao, consumer chưa báo xong |
+| Consumers / kết nối | Số tiến trình đang đọc queue |
+| `received` | Tiến trình đã nhận tin, chưa chắc xử lý xong |
+| `processed` | Handler ghi nhận xử lý thành công |
+| `duplicate` | Đã xử lý trước đó; chặn thao tác nghiệp vụ lặp |
 
-#### Kịch bản (ii) – T5: subscriber tạm tắt
+### Mỗi lỗi trả lời một câu hỏi
 
-```
---- Khi Notification đang tắt (notification.events phải có 5 thông điệp Ready):
-name                  messages_ready  messages_unacknowledged  consumers
-notification.events   5               0                        0
-```
-
-Notification tắt (0 consumer) nhưng queue riêng của nó **giữ 5 thư** (Ready = 5). Bật lại → bảng `verify` ở dưới cho Notification `5/5`.
-
-### 3.4. Ghi nhớ nhanh kết quả
-
-| Ca | Con số phải nhớ |
+| Thử điều gì? | Kết quả cần giải thích |
 |---|---|
-| T1 | 12 sự kiện, 3 worker, mỗi worker 4, 12/12 đúng một lần |
-| T2 | 1 thư được giao lại (`ev-dfdf-006`), vẫn 12/12, 12 hóa đơn |
-| T3 | 1 thư sai vào `academic.dead-letter`, header `x-death` ghi queue `finance.work`, lý do `rejected` |
-| T7–T8 | Ready = 5 khi chưa có worker; restart broker vẫn 5; bật worker xử lý 5/5 |
-| T9 | 12 thư × 0,5 s: 1 worker 6,4 s; 3 worker 2,3 s |
-| T4 | 5/5 ở cả ba subscriber, cùng `event_id` |
-| T5 | Ready = 5 khi Notification tắt; bật lại nhận đủ |
-| T6 | Enrollment Audit nhận 3/3 sự kiện mới; lần gửi trước Enrollment Audit "· chưa tham gia" |
-| T10 | Hủy: 2/2 ở Finance, Notification, Analytics; Enrollment Audit 0/0 |
-| T11a / T11b | 2 hóa đơn cho 1 sự kiện / 1 hóa đơn, lần nhận lại bị chặn |
-| T12 | Worker log "ĐÃ KẾT NỐI LẠI", xử lý 6/6 không khởi động lại tiến trình |
-| T13 | API trả 202, outbox giữ 4; broker sống lại gửi bù, xử lý 4/4 |
+| Worker chết trước ack | Tin được giao lại; CSDL không thêm hóa đơn trùng khi bật chống trùng |
+| Tắt Notification | Queue riêng giữ tin; Finance và Analytics vẫn chạy; bật lại nhận bù |
+| Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
+| Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
----
+Có nút **Tạm dừng để đọc** và **Tải bằng chứng JSON**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Đừng nhầm ảnh chụp ở giữa luồng với kết quả cuối cùng.
 
-## 4. Trang quản trị RabbitMQ
+## 6. Vai trò của Hùng trong hệ thống
 
-**Mở:** máy cá nhân chạy demo bằng Docker: <http://localhost:15672> (demo / demo). Trên VPS: trang quản trị chỉ nghe nội bộ, nhờ Đăng mở đường hầm `ssh -L 15672:127.0.0.1:15672 root@<ip VPS>` rồi vào <http://localhost:15672> trên máy Đăng (tài khoản do Đăng cung cấp).
+**Phần Hùng phụ trách:** biến yêu cầu của đề thành phép thử, đọc được kết quả và giải thích vì sao nó chứng minh yêu cầu. Không chỉ đọc chữ “ĐẠT”; phải biết đầu vào, điều mong đợi và dữ liệu thực tế.
 
-| Bước | Bấm | Chỉ cho thầy |
+### Nhìn một test theo bốn câu
+
+1. **Cần chứng minh gì?** Ví dụ cùng một thông điệp chỉ được một worker xử lý thành công.
+2. **Làm gì để kiểm tra?** Gửi 12 sự kiện vào một queue với ba worker.
+3. **Quan sát ở đâu?** Cùng event ID trong log từng worker và số hóa đơn trong CSDL.
+4. **Điều kiện đạt?** Mọi event đều được xử lý; mỗi event có một hóa đơn; không có xử lý thành công lặp.
+
+| Nhóm yêu cầu | Ca chính | Hùng cần chỉ được |
 |---|---|---|
-| 1 | Tab **Queues and Streams** | 6 queue; cột *Ready* (chờ), *Unacked* (đang xử lý), *Consumers*. `finance.work` có 3 consumer |
-| 2 | Bấm `finance.work` | Biểu đồ số thư; mục *Consumers*: W1, W2, W3, prefetch 1; *Features*: `D` (durable), `DLX` (có dead-letter) |
-| 3 | Tab **Exchanges** → `academic.events` | Type **topic**; mục *Bindings*: 4 queue với 4 mẫu ở mục 2.4 |
-| 4 | Tab **Queues and Streams** → `academic.dead-letter` → *Get messages* | Chọn *Ack Mode* = **Nack message requeue true** (xem mà không xóa), bấm *Get Message(s)*: thấy nội dung thư hỏng, header `x-death` ghi queue gốc và lý do `rejected` |
-| 5 | (Khi demo tắt Notification) `notification.events` | *Ready* tăng, *Consumers* = 0 |
+| Chia tải trên một queue | T1, T9 | Phân bố worker, tổng số sự kiện, thời gian |
+| Đủ ba ứng dụng Pub/Sub | T4 | Cùng event ID có ở Finance/Notification/Analytics |
+| Theo đăng ký | T10 | Hủy không có ở Audit; binding giải thích được |
+| Thêm subscriber | T6 | Queue mới, không nhận tin cũ, publisher không đổi |
+| Độ tin cậy | T2, T3, T5, T7, T8 | Giao lại, hộp lỗi, nhận bù, lưu bền |
+| Hóa đơn không trùng, khôi phục | T11a/b, T12, T13 | CSDL, reconnect, outbox |
 
----
+Bản Audit ngày 04/12/2026 đạt **14/14 ca** với RabbitMQ 4.1.8 thật. Có 14 vì T11 tách T11a và T11b. Không gọi 14 ca này là “14 yêu cầu bắt buộc”; một số là bổ sung để giải thích độ tin cậy.
 
-## 5. Postman
+**Cách nói phần việc:** “Em phụ trách kiểm thử và minh chứng. Em nối từng yêu cầu với ca thử, theo dấu event ID, đối chiếu log/CSDL và giải thích các tình huống lỗi.” Chỉ nhận nội dung đã thực hành và hiểu.
 
-Collection có sẵn: `docs/postman/thht27.postman_collection.json` – 13 request, mỗi request có kiểm thử tự động. Biến `baseUrl` mặc định là trang VPS; chạy trên máy thì đổi thành `http://127.0.0.1:8080`.
+## 7. Đọc minh chứng mà không học thuộc số ngẫu nhiên
 
-**Chạy:** Postman → **Import** → chọn file → chuột phải collection → **Run collection** → **Run**. Kết quả phải là **13 request đạt** (tab *Passed*).
+Mở [thư mục minh chứng mới](https://github.com/DANG-PH/thht-27/tree/main/docs/evidence/2026-12-04-audit), đọc `README.md` rồi `summary.txt`. Mỗi ca có run ID riêng; dùng run ID/event ID trong file đó. Không trộn số của hai lần chạy.
 
-| Nhóm | Request | Body | Kết quả mong đợi |
-|---|---|---|---|
-| 1. Đọc | Health | – | `200 {"status":"ok"}` |
-| | Danh mục sinh viên / học phần | – | `200`, danh sách sinh viên, học phần, học phí |
-| | Số liệu queue, binding, outbox | – | `200`, `queues`, `bindings`, `outbox_pending` |
-| 2. Gửi (202) | (ii) Đăng ký 1 lượt | `{"mode":"pubsub","student_id":"SV005","course_id":"MA101"}` | `202`, routing key `student.enrolled`, `"queued":true` |
-| | (ii) Hủy 1 lượt | thêm `"type":"dropped"` | `202`, routing key `student.dropped` |
-| | (ii) 6 lượt đăng ký | `{"mode":"pubsub","n":6}` | `202`, 6 `event_ids` |
-| | (i) 12 lượt vào `finance.work` | `{"mode":"work","n":12}` | `202`, 12 `event_ids` |
-| | Thông điệp sai hợp đồng | `{"mode":"work","bad_only":true}` | `202` (thư lỗi được gửi, bên nhận từ chối → dead-letter) |
-| 3. Đầu vào sai (400) | mode sai | `{"mode":"abc"}` | `400` |
-| | Hủy ở kịch bản (i) | `{"mode":"work","type":"dropped",…}` | `400` – sự kiện hủy chỉ dùng ở kịch bản pubsub |
-| | Quá số lượng | `{"mode":"work","n":999}` | `400 mỗi lần gửi tối đa 50 sự kiện` |
-| | Sinh viên không tồn tại | `{"mode":"work","student_id":"SV999",…}` | `400` |
-| | Body không phải JSON | `not-json` | `400 body JSON không hợp lệ` |
+### Ví dụ 1 — T4: bản sao tới đủ ứng dụng
 
-**Mã 202 Accepted** nghĩa là "đã nhận, sẽ xử lý": Academic đã **lưu** đăng ký và thư vào CSDL (outbox); việc gửi lên RabbitMQ diễn ra ngay sau, bất đồng bộ. Gửi quá 30 lần/phút trên trang công khai sẽ nhận `429`.
+Với mỗi event đã publish, tìm ba dòng xử lý ở Finance, Notification, Analytics. Đây là ba nghiệp vụ của ba ứng dụng nên ba lần xử lý là đúng. Audit chỉ có nghĩa vụ nhận nếu queue/binding của nó đã tồn tại lúc publish và loại sự kiện khớp.
 
-**Một kiểm thử Postman trông thế nào** (tab *Scripts → Post-response*):
+### Ví dụ 2 — T11a và T11b: test đạt dù verify báo lỗi?
 
-```js
-pm.test("HTTP 200", () => pm.response.to.have.status(200));
-const j = pm.response.json();
-pm.test("binding của academic.events: game chỉ đăng ký student.enrolled",
-  () => pm.expect(j.bindings).to.deep.include({queue: "audit.events", key: "student.enrolled"}));
-```
+T11a cố ý tắt chống trùng, làm worker chết sau khi ghi hóa đơn nhưng trước ack. Tin được giao lại và hóa đơn bị lập lần nữa. **Verify báo KHÔNG ĐẠT là kết quả được mong đợi của ca gây lỗi này.** Test T11a đạt vì chứng minh được nguy cơ thực sự tồn tại. T11b bật chống trùng, cùng tình huống giao lại chỉ còn một hóa đơn/event.
 
-`pm.test(tên, hàm)`: hàm không lỗi thì đạt. `pm.expect(x).to…`: khẳng định giá trị.
+### Ví dụ 3 — T6: thêm mới khác bật lại
 
----
+Một queue đã tồn tại có thể giữ tin lúc subscriber tắt. Bật lại queue đó chỉ chứng minh nhận bù (T5). Muốn chứng minh thêm subscription, cần queue chưa từng tồn tại. Có thể chạy `bin/audit-sub -queue audit.demo.<ma-duy-nhat>` trong môi trường demo riêng.
 
-## 6. Việc Hùng tự tay làm
+### Phân biệt nguồn
 
-Để khi thầy hỏi "em làm gì trong dự án", Hùng có phần của riêng mình – commit bằng tài khoản của Hùng (nhờ Đăng thêm làm collaborator của repo `thht-27`).
+Log giải thích tiến trình đã ghi nhận bước gì. CSDL Finance chứng minh có bao nhiêu hóa đơn. Management API cho biết queue/binding/kết nối hiện tại. Ảnh màn hình giúp trình bày, nhưng không thay ba nguồn dữ liệu đó. Giao diện thiếu nguồn cần thiết phải hiển thị đang chờ xác minh.
 
-### Việc 1 – Chạy collection Postman
+File ngay trong `docs/evidence/` từ 30/11 còn tên Game là minh chứng lịch sử. Không sửa log cũ thành Audit. Khi bảo vệ bản hiện tại, dùng thư mục **2026-12-04-audit**.
 
-Chạy như mục 5. **Xong khi:** 13 request đạt; chụp ảnh màn hình kết quả, lưu `docs/images/postman-run.png`.
+## 8. Hùng tự thực hành theo ba buổi
 
-### Việc 2 – Viết thêm 2 kiểm thử Postman
+### Buổi 1 — hiểu hai mô hình bằng thao tác
 
-Trong request **"Số liệu queue, binding, outbox"**, tab *Scripts → Post-response*, thêm dưới các kiểm thử có sẵn:
+Mở demo, chọn Phạm Hải Đăng và TH301. Gửi một đăng ký ở Message Queue: chỉ một worker xử lý. Sang Pub/Sub, gửi một đăng ký khác: mỗi ứng dụng có bản sao cùng event ID. Sau đó hủy: Audit không nhận.
 
-1. `finance.work` có đúng **3** consumer (3 Finance Worker đang chạy).
-2. **Mọi** queue có tên kết thúc bằng `.events` đều có **ít nhất 1** consumer (mọi subscriber đang online).
+Tự nói được: “Ba worker là chia cùng một việc; ba subscriber là ba ứng dụng làm ba việc riêng.” Đây là phần cần nắm trước mọi thuật ngữ.
 
-Gợi ý: `j.queues` là mảng, mỗi phần tử có `name`, `consumers`, `messages_ready`, `messages_unacknowledged`. Dùng `j.queues.find(q => q.name === "…")` cho kiểm thử 1, `j.queues.filter(q => q.name.endsWith(".events"))` cho kiểm thử 2. Viết theo đúng kiểu `pm.test("…", () => pm.expect(…).to.eql(…))` ở trên.
+### Buổi 2 — kiểm tra broker và nhật ký
 
-**Thử để chắc kiểm thử đúng:** nhờ Đăng chạy `pm2 stop thht27-W1` trên VPS → gửi lại request → kiểm thử 1 phải **không đạt**; `pm2 start thht27-W1` → đạt. Tương tự `pm2 stop thht27-notification` cho kiểm thử 2. Một kiểm thử chưa từng thấy "không đạt" thì chưa chắc đã kiểm tra được gì.
+Trên trang Bằng chứng, mở Cấu hình RabbitMQ. Tìm `finance.work`, `finance.events`, `notification.events`, `analytics.events`, `audit.events`; đọc số consumer và binding. Ở Nhật ký, lọc đúng event ID, so `published` → `received` → `processed`.
 
-**Nộp:** Postman → collection → *Export* (Collection v2.1) → ghi đè `docs/postman/thht27.postman_collection.json` → commit (ví dụ `test(postman): kiểm tra số consumer của finance.work và *.events`).
+Gửi một tin lỗi qua phần mở thêm. Sang Hộp lỗi đọc queue nào từ chối và lý do. Trong Pub/Sub có thể nhiều bản sao lỗi, vì mỗi queue có một bản; không nhầm nhiều bản sao với một worker lập trùng hóa đơn.
 
-### Việc 3 – Viết mục 5.4 của báo cáo
+### Buổi 3 — giải thích bộ test và tập vấn đáp
 
-"**5.4. Kiểm thử thủ công bằng Postman và trang quản trị RabbitMQ**" trong `docs/bao-cao.md` (nửa trang tới một trang), ngay sau mục 5.3. Gồm:
+Chọn T1, T4, T6, T10 trong thư mục mới. Với mỗi ca, trả lời bốn câu ở mục 6. Sau đó học T2, T5, T11a/b, T13 để giải thích độ tin cậy. Không cần học thuộc run ID hay thời gian từng dòng.
 
-1. Ảnh chạy Postman (việc 1) + 2–3 câu: chạy gì, bao nhiêu request, kiểm tra những gì, có 2 kiểm thử Hùng tự viết.
-2. Ảnh *Exchanges → academic.events → Bindings* + 2–3 câu: 4 queue, 4 mẫu, vì sao Enrollment Audit không nhận sự kiện hủy.
-3. Ảnh một thư trong `academic.dead-letter` với header `x-death` + 2–3 câu: thư nào, vì sao bị từ chối, vì sao không mất.
+`make test` chạy test Go, không phải bộ tích hợp RabbitMQ. `scripts/e2e.sh` là bộ tích hợp, **xóa dữ liệu demo**; chỉ chạy trên môi trường riêng. Nếu nhờ Đăng chạy thì cùng đọc output, tự tìm event ID và giải thích kết quả.
 
-Viết **bằng lời của Hùng**. Ảnh lưu trong `docs/images/`, chèn bằng `![mô tả](images/ten-anh.png)`. Sau đó chạy `make pdf` (hoặc nhờ Đăng) để xuất lại PDF.
+Kết quả tăng worker T9: một worker khoảng 6,2 giây, ba worker khoảng 2,4 giây ở lần chạy mới. Đây là số đo minh họa của môi trường thử, không phải cam kết mọi lần đều nhanh gấp ba.
 
----
+## 9. Cả ba người phải trả lời được
 
-## 7. Phần của Hùng trong buổi trình diễn
+**1. Nhóm giải bài toán gì?** Truyền sự kiện đăng ký học phần từ Academic tới các phần mềm khác; so sánh chia việc và phát bản sao.
 
-Theo [kich-ban-demo.md](../kich-ban-demo.md):
+**2. Khác biệt quan trọng nhất giữa hai kịch bản?** MQ: nhiều worker dùng chung queue, chia một tập việc. Pub/Sub: mỗi ứng dụng có queue riêng, nhận bản sao khớp đăng ký.
 
-- **Chuẩn bị:** mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ.
-- **Mở đầu (1,5 phút):** đề yêu cầu gì; vì sao dùng broker (mục 2.1); hai kịch bản (mục 2.3).
-- **Kịch bản (ii) (3 phút, Đức thao tác):** giải thích mỗi sự kiện tách thành 4 bản sao; chỉ nhãn binding; khi Đức bấm Hủy thì giải thích vì sao không tới Enrollment Audit (mục 2.4); khi Notification tắt thì giải thích queue giữ hộ.
-- **Thư sai định dạng:** trang Bằng chứng → tab **Hộp lỗi** (nội dung tin, queue đã từ chối, lý do); muốn chứng minh tận gốc thì mở trang quản trị → `academic.dead-letter` → *Get messages* → header `x-death`.
-- **Kết (1 phút):** mở `summary.txt`: 14/14 đạt với RabbitMQ thật, chạy lại bằng `scripts/e2e.sh`; nêu hạn chế: một broker, SQLite một máy, dead-letter xử lý thủ công.
+**3. Producer/consumer là ai? Message Channel là gì?** Academic là producer; worker/subscriber là consumer. Message Channel là kênh logic truyền thông điệp, thể hiện bằng queue/exchange và binding trong demo.
 
-Khi thầy hỏi "chứng minh ở đâu": dùng bảng mục 3.1 để mở đúng file.
+**4. Vì sao có event ID?** Theo dấu cùng một sự kiện qua nhiều tiến trình và nhận ra lần giao lại để chống tác động trùng. Run ID gom nhiều sự kiện của một lần bấm gửi lô.
 
----
+**5. Vì sao hủy không tới Audit?** Routing key `student.dropped` không khớp binding chính xác `student.enrolled`. Audit chỉ ghi lượt đăng ký mới, không quản lý danh sách đang học.
 
-## 8. Tự kiểm tra
+**6. Thêm subscriber có cần sửa Academic không?** Không nếu dùng hợp đồng sự kiện có sẵn; subscriber tự tạo queue/binding. Mã minh chứng chỉ thêm `cmd/audit-sub/main.go` ở commit `90720a8`.
 
-1. Message Queue và Pub/Sub khác nhau thế nào? Chứng minh bằng ca nào?
-2. Tích hợp qua broker gỡ bỏ những phụ thuộc nào? Còn phụ thuộc gì?
-3. Durable và persistent khác nhau thế nào?
-4. `student.*` có khớp `student.enrolled.late` không? `student.#` thì sao? `#` thì sao?
-5. Dead-letter queue dùng khi nào? Vì sao thư sai định dạng không được thử lại?
-6. Vì sao T11a "KHÔNG ĐẠT" lại là kết quả đúng?
-7. Subscriber thêm sau có nhận sự kiện cũ không? Ca nào chứng minh?
-8. "At-least-once" là gì? Vì sao dẫn tới giao trùng?
-9. Notification tắt 10 phút thì thư đi đâu? Bật lại thì sao?
-10. Mã 202 khác 200 thế nào? Vì sao API đăng ký trả 202?
-11. Chạy lại toàn bộ kiểm thử bằng lệnh gì, mất bao lâu, kết quả ở đâu?
-12. Vì sao chọn RabbitMQ mà không chọn Redis Pub/Sub hay Kafka?
+**7. RabbitMQ có tự bảo đảm nghiệp vụ chỉ chạy một lần không?** Không. Tin có thể giao lại khi chưa ack. Finance dùng idempotency để một event không tạo thêm hóa đơn.
 
----
+**8. Điều gì là bắt buộc, điều gì mở rộng?** Hai kịch bản, ID/log, nhận theo đăng ký, thêm subscriber là trọng tâm đề. Outbox, DLQ, reconnect, API/FE và nhiều ca lỗi giúp trình bày độ tin cậy; không thay thế phần trọng tâm.
 
-## 9. Đáp án gợi ý
+### Tập nói bằng một ví dụ, không đọc định nghĩa
 
-1. Queue: mỗi thư tới **đúng một** consumer, dùng chia việc – nhiều worker đọc chung một queue (T1: 12 sự kiện chia 4/4/4). Pub/Sub: mỗi thư tới **mọi** subscriber có đăng ký khớp, mỗi subscriber một queue riêng (T4: 5 sự kiện, mỗi bên 5/5).
-2. Gỡ: thời gian (bên nhận không cần đang chạy), địa chỉ (chỉ biết tên queue/exchange), số lượng (bên nhận tự đăng ký). Còn: hợp đồng thông điệp (định dạng JSON) và chính broker.
-3. Durable là thuộc tính của **queue/exchange** – còn tồn tại sau khi broker khởi động lại. Persistent là thuộc tính của **thông điệp** – được ghi xuống đĩa. Phải có cả hai thì thư mới còn sau khi restart (T8).
-4. `student.*` – **không** (`*` chỉ thay một từ, còn thừa `late`). `student.#` – có. `#` – có (khớp mọi thứ).
-5. Khi thư không xử lý được: sai định dạng, hoặc lỗi lặp lại sau khi đã thử lại. Thư sai định dạng thì giao lại bao nhiêu lần cũng sai; thử lại chỉ làm nghẽn hàng đợi. Đưa vào dead-letter để không mất mà người kiểm tra được (T3, header `x-death`).
-6. T11a cố ý tắt chống trùng để chứng minh vấn đề có thật: worker chết sau khi lập hóa đơn, trước khi xác nhận → thư được giao lại → hóa đơn thứ hai. `verify` phát hiện lỗi (KHÔNG ĐẠT) đúng như dự đoán, nên ca kiểm thử đạt. T11b bật chống trùng thì ĐẠT.
-7. Không. Exchange không lưu thư, chỉ chép vào những queue đang tồn tại lúc gửi; queue của subscriber mới được tạo khi nó bật lần đầu. T6: Enrollment Audit nhận 3/3 sự kiện mới, lần gửi trước đó Enrollment Audit "· chưa tham gia".
-8. Broker bảo đảm mỗi thư được giao **ít nhất** một lần: chưa nhận được xác nhận thì giao lại. Nếu bên nhận đã xử lý xong nhưng chết trước khi kịp xác nhận, broker không biết, giao lại → xử lý lần hai. Vì vậy bên nhận phải chống trùng (idempotent).
-9. Thư nằm trong queue riêng `notification.events` (Ready tăng), không mất, không ảnh hưởng Finance, Analytics, Enrollment Audit. Bật lại, Notification đọc hết thư tồn (T5).
-10. 200 OK: đã xử lý xong. 202 Accepted: đã nhận và **lưu**, sẽ xử lý sau. API đăng ký chỉ lưu vào CSDL + outbox rồi trả ngay; việc gửi lên RabbitMQ và các bên nhận xử lý diễn ra bất đồng bộ.
-11. `scripts/e2e.sh` (trên VPS phải dừng demo trước), khoảng 3–4 phút, kết quả ở `docs/evidence/`, tóm tắt ở `summary.txt`.
-12. RabbitMQ có sẵn mọi thứ đề cần (queue, ack, lưu đĩa, dead-letter, exchange topic). Redis Pub/Sub không lưu thư, subscriber tắt là mất (trượt T5). Kafka mạnh khi cần lưu log lâu và đọc lại, thông lượng rất lớn, nhưng nặng và không có ack từng thư hay dead-letter sẵn.
+Đăng ký TH301 → event ID A. MQ: A vào queue chung, W2 lập một hóa đơn. Pub/Sub: một event khác B vào exchange, ba ứng dụng gốc và Audit nhận bản sao. Hủy tạo event C: chỉ ba ứng dụng gốc nhận. Chỉ vào event ID và binding khi nói.
 
-## Cập nhật: bằng chứng theo từng lần thử
+## 10. Tự kiểm tra phần của mình
 
-- Giữ `run_id` khi đổi trang; không lấy lần mới nhất do người xem khác gửi làm kết quả của mình. Có tạm dừng hiển thị, xem event ID, lọc log và tải JSON.
-- API `/api/runs` lấy đủ danh sách sự kiện từ CSDL Academic; kịch bản work đọc số hóa đơn thật trong Finance ở chế độ chỉ đọc. Manifest bao gồm cả sự kiện còn trong outbox. Không đọc được nguồn cần thiết thì chưa kết luận ĐẠT.
-- Pub/Sub phải có đủ Finance, Notification, Analytics; các lỗi thiếu subscriber, tập rỗng, xử lý thành công lặp và nhận sai binding đều không được báo ĐẠT.
-- Enrollment Audit thay Game: chỉ ghi nhật ký lượt đăng ký mới. Không có bản đồ, không quản lý trạng thái sinh viên đang học. Bật lại một queue đã tồn tại là nhận bù; thêm subscription mới phải dùng queue chưa tồn tại.
-- T1–T13 và các ví dụ log từ 30/11 là minh chứng lịch sử, chưa thay thế việc chạy lại bộ E2E cho bản mới. Những chỗ dùng tên Game hoặc mã lần gửi cũ thuộc phiên bản đó.
+1. **Vì sao RabbitMQ thay vì Redis Pub/Sub?** Bài cần queue giữ tin khi bên nhận tắt, ack/giao lại và chia tải; RabbitMQ phù hợp trực tiếp. Redis Pub/Sub thông thường không giữ bản sao chờ subscriber offline.
+2. **Có cần Kafka không?** Không cho phạm vi này. Kafka phù hợp khi cần log dài và đọc lại; đây là lựa chọn theo bài toán, không phải xếp hạng công cụ.
+3. **Thấy ba dòng processed có phải xử lý trùng?** Nếu là ba subscriber khác nhau ở Pub/Sub thì đúng; nếu cùng một event bị một ứng dụng làm nghiệp vụ lặp thì có vấn đề.
+4. **Queue mới có nhận sự kiện hôm qua không?** Không tự có; exchange không lưu lịch sử để phát lại.
+5. **Có bắt buộc 12 tin chia 4–4–4 không?** Không. Phải đủ và không lặp; phân bố có thể khác do tốc độ/lịch chạy.
+6. **Tại sao không chỉ chụp chữ ĐẠT?** Cần trace event ID, dữ liệu nguồn và cách tạo tình huống để người khác kiểm chứng.
+
+### Checklist trước khi lên trình bày
+
+- [ ] Kể bài toán trong 30 giây và tự vẽ lại hai sơ đồ.
+- [ ] Theo dấu được một event ID từ bên gửi tới bên nhận.
+- [ ] Phân biệt tiếp nhận, confirm và xử lý/ack.
+- [ ] Chỉ được phần mình phụ trách và giải thích vì sao cần nó.
+- [ ] Demo đăng ký, hủy, mở bằng chứng; biết quay lại luồng chính khi có lỗi.
+- [ ] Dùng minh chứng mới, kiểm tra sức khỏe demo, điền MSSV thật vào báo cáo.
+
+### Khi quên thì mở đâu?
+
+Demo: <https://thht27.dangpham.id.vn>. Backend: <https://github.com/DANG-PH/thht-27>. Frontend: <https://github.com/DANG-PH/thht-27-fe>. Lệnh cụ thể và cấu hình hiện hành xem README của từng repo; không học thuộc đường dẫn máy cá nhân.
+
+Đọc thêm sau khi hiểu demo: [RabbitMQ Work Queues](https://www.rabbitmq.com/tutorials/tutorial-two-go), [Topics](https://www.rabbitmq.com/tutorials/tutorial-five-go), [Confirms và acknowledgements](https://www.rabbitmq.com/docs/confirms). Cách tổ chức giao diện tham khảo [Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) và [W3C consistent identification](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html).
