@@ -1,6 +1,6 @@
 # Phân công nhóm – Chủ đề 07
 
-Nguyên tắc: **ai cũng phải kể lại được toàn bộ luồng** (mục 1). Phần sâu thì chia theo người. Thầy chấm 15% ở vấn đáp và "mức độ hiểu của từng thành viên", nên mỗi người phải tự trả lời được các câu hỏi trong phần của mình ([van-dap.md](van-dap.md)).
+Nguyên tắc: **ai cũng phải kể lại được toàn bộ luồng** (mục 1). Phần sâu thì chia theo người. Đề yêu cầu từng thành viên hiểu toàn bộ kiến trúc, luồng dữ liệu và cơ chế tích hợp; mỗi người cần tự trả lời được câu hỏi trong phần của mình ([van-dap.md](van-dap.md)).
 
 Tài liệu học riêng: [hoc-tap/](hoc-tap/) – `dang.pdf`, `duc.pdf`, `hung.pdf`.
 
@@ -8,10 +8,10 @@ Tài liệu học riêng: [hoc-tap/](hoc-tap/) – `dang.pdf`, `duc.pdf`, `hung.
 
 ## 1. Cả nhóm phải nói được (≈ 2 phút, không cần nhìn code)
 
-1. **Bài toán:** sinh viên đăng ký học phần ở Academic; Finance, Notification, Analytics, Game cần biết. Gọi trực tiếp từng bên thì Academic phụ thuộc vào tất cả → dùng RabbitMQ làm trung gian.
+1. **Bài toán:** sinh viên đăng ký học phần ở Academic; Finance, Notification, Analytics, Enrollment Audit cần biết. Gọi trực tiếp từng bên thì Academic phụ thuộc vào tất cả → dùng RabbitMQ làm trung gian.
 2. **Kịch bản (i) – Message Queue:** một queue `finance.work`, 3 worker cùng đọc. Mỗi thông điệp chỉ tới **một** worker → chia tải.
-3. **Kịch bản (ii) – Pub/Sub:** Academic gửi lên exchange `academic.events`. Mỗi ứng dụng có **queue riêng**, tự đăng ký mẫu sự kiện nó cần → mỗi bên nhận **một bản sao** những sự kiện khớp đăng ký. Game chỉ đăng ký `student.enrolled` nên không nhận sự kiện hủy.
-4. **Thêm ứng dụng mới không sửa Academic:** ứng dụng mới tự tạo queue và tự bind (Game).
+3. **Kịch bản (ii) – Pub/Sub:** Academic gửi lên exchange `academic.events`. Mỗi ứng dụng có **queue riêng**, tự đăng ký mẫu sự kiện nó cần → mỗi bên nhận **một bản sao** những sự kiện khớp đăng ký. Enrollment Audit chỉ đăng ký `student.enrolled` nên không nhận sự kiện hủy.
+4. **Thêm ứng dụng mới không sửa Academic:** ứng dụng mới tự tạo queue và tự bind (Enrollment Audit).
 5. **Khi có sự cố:** worker chết → thông điệp chưa ack được giao lại; thông điệp sai → dead-letter; subscriber tắt → queue giữ hộ; RabbitMQ ngừng → Academic vẫn nhận đăng ký nhờ outbox, gửi bù sau.
 
 ---

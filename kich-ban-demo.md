@@ -4,7 +4,7 @@
 
 - **30 phút trước:** Đăng reset dữ liệu demo để mọi số liệu bắt đầu từ 0 (dễ theo dõi hơn hàng trăm sự kiện cũ):
   `ssh root@<ip VPS>` → `cd /root/thht-27 && bash scripts/reset-demo.sh --pm2`.
-- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Mở sẵn trang **① Giới thiệu**: mở đầu bằng hai cặp hình ở đó (30 giây) rồi sang trang **② Message Queue**. Ở mỗi trang demo, khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
+- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), bấm nút **trình chiếu** ở thanh trên (bố cục và chữ phù hợp máy chiếu), rồi F11. Mở sẵn trang **① Giới thiệu**: mở đầu bằng hai cặp hình ở đó (30 giây) rồi sang trang **② Message Queue**. Ở mỗi trang demo, khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
 - Đăng mở terminal SSH vào VPS, gõ sẵn `pm2 ls` để kiểm tra 10 tiến trình `thht27-*` đều *online*.
 - Hùng mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ (`ssh -L 15672:127.0.0.1:15672 root@<ip>` → http://localhost:15672).
 - Nếu mạng phòng thi yếu: chạy bản trên máy (`scripts/start-all.sh` + `npm run dev` trong repo `thht-27-fe`).
@@ -29,17 +29,17 @@ Chỉ vào thanh trang ở đầu: **② Message Queue** – "1 hàng đợi, 3 
 ## 3. Kịch bản (ii) – Publish/Subscribe – Đức thao tác, Hùng giải thích (3 phút)
 
 1. Đức chuyển sang trang **③ Publish/Subscribe**, bấm **"Gửi 6 lượt"**.
-   > Hùng: "Mỗi sự kiện tới exchange rồi tách thành 4 gói – mỗi queue riêng nhận một bản sao. Hóa đơn, hộp thư, thống kê, bản đồ cùng cập nhật."
+   > Hùng: "Mỗi sự kiện tới exchange rồi tách thành 4 gói – mỗi queue riêng nhận một bản sao. Hóa đơn, hộp thư, thống kê, nhật ký đăng ký mới cùng cập nhật."
 2. Chỉ vào **nhãn binding** trên từng queue: `student.*`, `#`, `student.enrolled`.
 3. Đức chọn sinh viên SV001, bấm **"Hủy"** ở học phần TH301.
-   > Hùng: "Sự kiện `student.dropped` – hình tròn rỗng ○ – tới Finance, Notification, Analytics nhưng **không tới Game**, vì Game chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
-4. Mở trang **④ Bằng chứng** (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ**: bảng binding đọc thẳng từ broker × loại sự kiện; tab **Kiểm tra yêu cầu**: T10 **ĐẠT** – "Game không nhận 1 tin hủy". Nếu thầy hỏi vì sao Finance ở đây chỉ có 1 bên đọc: ở Pub/Sub, Finance đọc queue riêng `finance.events` bằng một chương trình; 3 worker là ở `finance.work` của Message Queue. Quay lại trang ③.
+   > Hùng: "Sự kiện `student.dropped` – hình tròn rỗng ○ – tới Finance, Notification, Analytics nhưng **không tới Enrollment Audit**, vì Enrollment Audit chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
+4. Mở trang **④ Bằng chứng** (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ**: bảng binding đọc thẳng từ broker × loại sự kiện; tab **Kiểm tra yêu cầu**: T10 **ĐẠT** – "Enrollment Audit không nhận 1 tin hủy". Nếu thầy hỏi vì sao Finance ở đây chỉ có 1 bên đọc: ở Pub/Sub, Finance đọc queue riêng `finance.events` bằng một chương trình; 3 worker là ở `finance.work` của Message Queue. Quay lại trang ③.
 5. **Tắt một subscriber:** Đăng chạy `pm2 stop thht27-notification`; Đức bấm "Gửi 6 lượt".
    > "Ô Notification chuyển “đang tắt”, `notification.events` có 6 ô đặc – 6 bản sao chờ, queue giữ hộ. Các ứng dụng khác vẫn chạy."
 
    Đăng chạy `pm2 start thht27-notification` → hộp thư nhận đủ.
 6. **Thêm subscriber không sửa Academic:**
-   > "Game được thêm ở một commit riêng, chỉ tự tạo queue `game.events` và bind. Academic không đổi dòng nào." (Mở `cmd/game-sub/main.go` nếu thầy hỏi.)
+   > "Enrollment Audit được thêm ở một commit riêng, chỉ tự tạo queue `audit.events` và bind. Academic không đổi dòng nào." (Mở `cmd/audit-sub/main.go` nếu thầy hỏi.)
 
 ## 4. Tình huống lỗi nâng cao – Đăng (2,5 phút)
 
@@ -63,19 +63,19 @@ Chứng minh trực tiếp yêu cầu "bổ sung một subscriber mà không s�
 ssh -N -L 5673:127.0.0.1:5672 root@<ip VPS> &
 
 # 2. Chép mẫu subscriber, sửa 3 dòng có ghi "ĐỔI"
-cp -r cmd/finance-sub cmd/audit-sub
-#    Service: "audit"   Queue: "audit.events"   BindingKey: "student.dropped"
+cp -r cmd/finance-sub cmd/observer-sub
+#    Service: "observer"   Queue: "observer.events"   BindingKey: "student.dropped"
 #    và dòng log thành: "  [kiểm toán] ghi nhận %s hủy %s"
 
 # 3. Chạy, trỏ vào broker trên VPS (mật khẩu: RABBITMQ_PASS trong /root/thht-27/.env)
-AMQP_URL="amqp://thht27:<mật khẩu>@localhost:5673/" LOG_DIR=/tmp/audit-logs go run ./cmd/audit-sub
+AMQP_URL="amqp://thht27:<mật khẩu>@localhost:5673/" LOG_DIR=/tmp/audit-logs go run ./cmd/observer-sub
 ```
 
-> Đăng: "Một ứng dụng hoàn toàn mới, chạy trên máy em, tự tạo queue `audit.events` và đăng ký nhận sự kiện hủy. `git status` chỉ có thư mục `cmd/audit-sub` – Academic không đổi dòng nào."
+> Đăng: "Một ứng dụng hoàn toàn mới, chạy trên máy em, tự tạo queue `observer.events` và đăng ký nhận sự kiện hủy. `git status` chỉ có thư mục `cmd/observer-sub` – Academic không đổi dòng nào."
 
-Đức mở trang **④ Bằng chứng** (Publish/Subscribe) → tab **Cấu hình RabbitMQ** trên web: có thêm queue `audit.events`, binding `student.dropped`, 1 bên đọc. Đức bấm **Hủy** một học phần → terminal của audit in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
+Đức mở trang **④ Bằng chứng** (Publish/Subscribe) → tab **Cấu hình RabbitMQ** trên web: có thêm queue `observer.events`, binding `student.dropped`, 1 bên đọc. Đức bấm **Hủy** một học phần → terminal của observer in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
 
-Dọn sau buổi demo: Ctrl+C, `rm -rf cmd/audit-sub`, và trên VPS `docker exec nmtht-rabbitmq rabbitmqctl delete_queue audit.events` (queue durable vẫn còn sau khi audit tắt).
+Dọn sau buổi demo: Ctrl+C, `rm -rf cmd/observer-sub`, và trên VPS `docker exec nmtht-rabbitmq rabbitmqctl delete_queue observer.events` (queue durable vẫn còn sau khi observer tắt).
 
 ## 5. Kết – Hùng (1 phút)
 
@@ -91,3 +91,14 @@ Trang **④ Bằng chứng → Kiểm tra yêu cầu** của cả hai cách chuy
 | Không thấy hình chạy trên sơ đồ | Tab trình duyệt bị ẩn quá lâu – tải lại trang |
 | Worker không nhận việc | `pm2 restart thht27-W1 thht27-W2 thht27-W3` |
 | Mạng chậm | Chuyển sang Cách 2 (terminal) trong README – chạy `go run ./cmd/verify` |
+
+## Kịch bản chính của bản cập nhật
+
+1. Chọn một lần thử và giữ mã đó khi đổi trang. Trình bày ba mốc: tiếp nhận → RabbitMQ xác nhận → xử lý xong. Nếu đang tạm dừng hiển thị, tiếp tục trước khi gửi lần mới.
+2. Message Queue: gửi 12 lượt; xem phân tải trong nhật ký và số hóa đơn thật ở khung đối chiếu CSDL. Không lấy bảng dựng từ log làm bằng chứng duy nhất về hóa đơn.
+3. Pub/Sub: ba subscriber gốc phải có đủ bản sao. Chưa có đủ Finance/Notification/Analytics thì không được coi là hoàn thành.
+4. Thêm Enrollment Audit là bước BẮT BUỘC, không để phần nếu còn thời gian. Trên môi trường demo riêng bắt đầu bằng `scripts/start-all.sh --core-only`, bảo đảm queue `audit.events` chưa tồn tại. Chạy `bin/audit-sub`, gửi sự kiện mới, chỉ vào queue/binding và dòng nhật ký mới. Academic không cần restart/build lại. Nếu queue đó đã tồn tại, dùng `bin/audit-sub -queue audit.demo.<mã-duy-nhất>` để tạo subscription mới thật; không xóa dữ liệu môi trường dùng chung.
+5. Gửi sự kiện hủy: ba subscriber gốc nhận, Audit không nhận vì chỉ lưu lượt đăng ký mới. Không nói đây là danh sách sinh viên đang học hay nhật ký đầy đủ cả đăng ký và hủy.
+6. Thử lỗi, khôi phục, tạm dừng để đọc kết quả và tải JSON của lần thử. Các nguồn: manifest/CSDL, log xử lý và số liệu quản trị broker phải được phân biệt rõ.
+
+Trước buổi bảo vệ: chạy lại E2E với RabbitMQ thật; cập nhật ảnh, minh chứng và PDF. Các file log cũ vẫn mang tên Game vì thuộc bản lịch sử; không sửa nội dung log cũ thành Audit. Điền đầy đủ họ tên/MSSV trước khi nộp.

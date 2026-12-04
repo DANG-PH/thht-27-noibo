@@ -31,7 +31,7 @@ Hùng phụ trách phần **chứng minh**: trình bày lý thuyết của đề
 
 ## 1. Câu chuyện của hệ thống (nói lại được trong 1 phút)
 
-Sinh viên đăng ký học phần ở **Academic**. **Finance** (lập hóa đơn), **Notification** (báo tin), **Analytics** (thống kê), **Game** (bản đồ trường) cần biết. Academic không gọi từng bên mà gửi **sự kiện** lên **RabbitMQ**; bên nào cần thì tự đăng ký nhận.
+Sinh viên đăng ký học phần ở **Academic**. **Finance** (lập hóa đơn), **Notification** (báo tin), **Analytics** (thống kê), **Enrollment Audit** (nhật ký đăng ký mới) cần biết. Academic không gọi từng bên mà gửi **sự kiện** lên **RabbitMQ**; bên nào cần thì tự đăng ký nhận.
 
 - **Kịch bản (i) – Message Queue:** một hàng đợi `finance.work`, 3 Finance Worker cùng lấy việc. Mỗi sự kiện chỉ **một** worker xử lý → chia tải.
 - **Kịch bản (ii) – Publish/Subscribe:** exchange `academic.events`. Mỗi ứng dụng có hàng đợi riêng và tự đăng ký mẫu sự kiện nó cần → mỗi bên nhận **một bản sao** những sự kiện khớp đăng ký.
@@ -60,7 +60,7 @@ Phụ thuộc **còn lại**: định dạng thông điệp (*hợp đồng* –
 | Khái niệm | Định nghĩa ngắn | Trong demo |
 |---|---|---|
 | Producer | Ứng dụng gửi thông điệp | Academic |
-| Consumer / Subscriber | Ứng dụng nhận và xử lý | Finance Worker W1–W3; Finance, Notification, Analytics, Game |
+| Consumer / Subscriber | Ứng dụng nhận và xử lý | Finance Worker W1–W3; Finance, Notification, Analytics, Enrollment Audit |
 | Message | Gói dữ liệu gửi đi: phần đầu (header: mã, loại, thời gian) + nội dung (JSON) | `{"event_id":"ev-dfdf-006","event_type":"student.enrolled","student_id":"SV006",…}` |
 | Message Channel | Kênh logic thông điệp đi qua; hai bên chỉ biết kênh, không biết nhau | queue, exchange |
 | Message Broker | Phần mềm trung gian nhận, lưu, định tuyến, giao thông điệp | RabbitMQ 4.1 |
@@ -96,7 +96,7 @@ Producer không gửi thẳng vào queue mà gửi tới **exchange**, kèm **ro
 | `finance.events` | `student.*` | nhận | nhận |
 | `notification.events` | `student.*` | nhận | nhận |
 | `analytics.events` | `#` | nhận | nhận |
-| `game.events` | `student.enrolled` | nhận | **không** |
+| `audit.events` | `student.enrolled` | nhận | **không** |
 
 Luyện so khớp (che cột phải rồi tự trả lời):
 
@@ -157,7 +157,7 @@ W2 nhận ev-004 ──► không chống trùng: lập hóa đơn LẦN HAI (T1
 | Point-to-Point Channel + Competing Consumers | Kịch bản (i): `finance.work`, 3 worker |
 | Publish-Subscribe Channel | Kịch bản (ii): `academic.events` |
 | Durable Subscriber | Queue riêng durable: subscriber tắt vẫn nhận đủ khi bật lại (T5) |
-| Selective Consumer | Binding theo mẫu: Game chỉ nhận `student.enrolled` (T10) |
+| Selective Consumer | Binding theo mẫu: Enrollment Audit chỉ nhận `student.enrolled` (T10) |
 | Guaranteed Delivery | Durable + persistent + confirm + ack |
 | Invalid Message Channel / Dead Letter Channel | `academic.dead-letter` (T3) |
 | Idempotent Receiver | `processed_events` của Finance (T11b) |
@@ -224,16 +224,16 @@ T11a **cố ý tắt chống trùng** để chứng minh vấn đề có thật:
 
 ```
 --- Binding của exchange academic.events (lấy từ broker):
-academic.events  game.events          student.enrolled
+academic.events  audit.events          student.enrolled
 ...
 EVENT ID     LOẠI     analytics  finance  game               notification
 ev-aacc-001  dropped  ✓          ✓        – (không đăng ký)  ✓
   game           0/0   (binding "student.enrolled")
---- Log của Game không có sự kiện hủy nào (grep 'dropped' phải rỗng):
+--- Log của Enrollment Audit không có sự kiện hủy nào (grep 'dropped' phải rỗng):
 0
 ```
 
-Sự kiện hủy tới Analytics, Finance, Notification (✓) nhưng **không tới Game** (`–`, đúng thiết kế vì binding `student.enrolled`). Dòng `0/0` nghĩa là Game không phải nhận sự kiện nào và cũng không nhận sự kiện nào. Dòng `0` cuối cùng: tìm chữ `dropped` trong log Game không thấy lần nào.
+Sự kiện hủy tới Analytics, Finance, Notification (✓) nhưng **không tới Enrollment Audit** (`–`, đúng thiết kế vì binding `student.enrolled`). Dòng `0/0` nghĩa là Enrollment Audit không phải nhận sự kiện nào và cũng không nhận sự kiện nào. Dòng `0` cuối cùng: tìm chữ `dropped` trong log Enrollment Audit không thấy lần nào.
 
 | Ký hiệu trong bảng (ii) | Nghĩa |
 |---|---|
@@ -264,8 +264,8 @@ Notification tắt (0 consumer) nhưng queue riêng của nó **giữ 5 thư** (
 | T9 | 12 thư × 0,5 s: 1 worker 6,4 s; 3 worker 2,3 s |
 | T4 | 5/5 ở cả ba subscriber, cùng `event_id` |
 | T5 | Ready = 5 khi Notification tắt; bật lại nhận đủ |
-| T6 | Game nhận 3/3 sự kiện mới; lần gửi trước Game "· chưa tham gia" |
-| T10 | Hủy: 2/2 ở Finance, Notification, Analytics; Game 0/0 |
+| T6 | Enrollment Audit nhận 3/3 sự kiện mới; lần gửi trước Enrollment Audit "· chưa tham gia" |
+| T10 | Hủy: 2/2 ở Finance, Notification, Analytics; Enrollment Audit 0/0 |
 | T11a / T11b | 2 hóa đơn cho 1 sự kiện / 1 hóa đơn, lần nhận lại bị chặn |
 | T12 | Worker log "ĐÃ KẾT NỐI LẠI", xử lý 6/6 không khởi động lại tiến trình |
 | T13 | API trả 202, outbox giữ 4; broker sống lại gửi bù, xử lý 4/4 |
@@ -316,7 +316,7 @@ Collection có sẵn: `docs/postman/thht27.postman_collection.json` – 13 reque
 pm.test("HTTP 200", () => pm.response.to.have.status(200));
 const j = pm.response.json();
 pm.test("binding của academic.events: game chỉ đăng ký student.enrolled",
-  () => pm.expect(j.bindings).to.deep.include({queue: "game.events", key: "student.enrolled"}));
+  () => pm.expect(j.bindings).to.deep.include({queue: "audit.events", key: "student.enrolled"}));
 ```
 
 `pm.test(tên, hàm)`: hàm không lỗi thì đạt. `pm.expect(x).to…`: khẳng định giá trị.
@@ -349,7 +349,7 @@ Gợi ý: `j.queues` là mảng, mỗi phần tử có `name`, `consumers`, `mes
 "**5.4. Kiểm thử thủ công bằng Postman và trang quản trị RabbitMQ**" trong `docs/bao-cao.md` (nửa trang tới một trang), ngay sau mục 5.3. Gồm:
 
 1. Ảnh chạy Postman (việc 1) + 2–3 câu: chạy gì, bao nhiêu request, kiểm tra những gì, có 2 kiểm thử Hùng tự viết.
-2. Ảnh *Exchanges → academic.events → Bindings* + 2–3 câu: 4 queue, 4 mẫu, vì sao Game không nhận sự kiện hủy.
+2. Ảnh *Exchanges → academic.events → Bindings* + 2–3 câu: 4 queue, 4 mẫu, vì sao Enrollment Audit không nhận sự kiện hủy.
 3. Ảnh một thư trong `academic.dead-letter` với header `x-death` + 2–3 câu: thư nào, vì sao bị từ chối, vì sao không mất.
 
 Viết **bằng lời của Hùng**. Ảnh lưu trong `docs/images/`, chèn bằng `![mô tả](images/ten-anh.png)`. Sau đó chạy `make pdf` (hoặc nhờ Đăng) để xuất lại PDF.
@@ -362,7 +362,7 @@ Theo [kich-ban-demo.md](../kich-ban-demo.md):
 
 - **Chuẩn bị:** mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ.
 - **Mở đầu (1,5 phút):** đề yêu cầu gì; vì sao dùng broker (mục 2.1); hai kịch bản (mục 2.3).
-- **Kịch bản (ii) (3 phút, Đức thao tác):** giải thích mỗi sự kiện tách thành 4 bản sao; chỉ nhãn binding; khi Đức bấm Hủy thì giải thích vì sao không tới Game (mục 2.4); khi Notification tắt thì giải thích queue giữ hộ.
+- **Kịch bản (ii) (3 phút, Đức thao tác):** giải thích mỗi sự kiện tách thành 4 bản sao; chỉ nhãn binding; khi Đức bấm Hủy thì giải thích vì sao không tới Enrollment Audit (mục 2.4); khi Notification tắt thì giải thích queue giữ hộ.
 - **Thư sai định dạng:** trang Bằng chứng → tab **Hộp lỗi** (nội dung tin, queue đã từ chối, lý do); muốn chứng minh tận gốc thì mở trang quản trị → `academic.dead-letter` → *Get messages* → header `x-death`.
 - **Kết (1 phút):** mở `summary.txt`: 14/14 đạt với RabbitMQ thật, chạy lại bằng `scripts/e2e.sh`; nêu hạn chế: một broker, SQLite một máy, dead-letter xử lý thủ công.
 
@@ -395,9 +395,17 @@ Khi thầy hỏi "chứng minh ở đâu": dùng bảng mục 3.1 để mở đ�
 4. `student.*` – **không** (`*` chỉ thay một từ, còn thừa `late`). `student.#` – có. `#` – có (khớp mọi thứ).
 5. Khi thư không xử lý được: sai định dạng, hoặc lỗi lặp lại sau khi đã thử lại. Thư sai định dạng thì giao lại bao nhiêu lần cũng sai; thử lại chỉ làm nghẽn hàng đợi. Đưa vào dead-letter để không mất mà người kiểm tra được (T3, header `x-death`).
 6. T11a cố ý tắt chống trùng để chứng minh vấn đề có thật: worker chết sau khi lập hóa đơn, trước khi xác nhận → thư được giao lại → hóa đơn thứ hai. `verify` phát hiện lỗi (KHÔNG ĐẠT) đúng như dự đoán, nên ca kiểm thử đạt. T11b bật chống trùng thì ĐẠT.
-7. Không. Exchange không lưu thư, chỉ chép vào những queue đang tồn tại lúc gửi; queue của subscriber mới được tạo khi nó bật lần đầu. T6: Game nhận 3/3 sự kiện mới, lần gửi trước đó Game "· chưa tham gia".
+7. Không. Exchange không lưu thư, chỉ chép vào những queue đang tồn tại lúc gửi; queue của subscriber mới được tạo khi nó bật lần đầu. T6: Enrollment Audit nhận 3/3 sự kiện mới, lần gửi trước đó Enrollment Audit "· chưa tham gia".
 8. Broker bảo đảm mỗi thư được giao **ít nhất** một lần: chưa nhận được xác nhận thì giao lại. Nếu bên nhận đã xử lý xong nhưng chết trước khi kịp xác nhận, broker không biết, giao lại → xử lý lần hai. Vì vậy bên nhận phải chống trùng (idempotent).
-9. Thư nằm trong queue riêng `notification.events` (Ready tăng), không mất, không ảnh hưởng Finance, Analytics, Game. Bật lại, Notification đọc hết thư tồn (T5).
+9. Thư nằm trong queue riêng `notification.events` (Ready tăng), không mất, không ảnh hưởng Finance, Analytics, Enrollment Audit. Bật lại, Notification đọc hết thư tồn (T5).
 10. 200 OK: đã xử lý xong. 202 Accepted: đã nhận và **lưu**, sẽ xử lý sau. API đăng ký chỉ lưu vào CSDL + outbox rồi trả ngay; việc gửi lên RabbitMQ và các bên nhận xử lý diễn ra bất đồng bộ.
 11. `scripts/e2e.sh` (trên VPS phải dừng demo trước), khoảng 3–4 phút, kết quả ở `docs/evidence/`, tóm tắt ở `summary.txt`.
 12. RabbitMQ có sẵn mọi thứ đề cần (queue, ack, lưu đĩa, dead-letter, exchange topic). Redis Pub/Sub không lưu thư, subscriber tắt là mất (trượt T5). Kafka mạnh khi cần lưu log lâu và đọc lại, thông lượng rất lớn, nhưng nặng và không có ack từng thư hay dead-letter sẵn.
+
+## Cập nhật: bằng chứng theo từng lần thử
+
+- Giữ `run_id` khi đổi trang; không lấy lần mới nhất do người xem khác gửi làm kết quả của mình. Có tạm dừng hiển thị, xem event ID, lọc log và tải JSON.
+- API `/api/runs` lấy đủ danh sách sự kiện từ CSDL Academic; kịch bản work đọc số hóa đơn thật trong Finance ở chế độ chỉ đọc. Manifest bao gồm cả sự kiện còn trong outbox. Không đọc được nguồn cần thiết thì chưa kết luận ĐẠT.
+- Pub/Sub phải có đủ Finance, Notification, Analytics; các lỗi thiếu subscriber, tập rỗng, xử lý thành công lặp và nhận sai binding đều không được báo ĐẠT.
+- Enrollment Audit thay Game: chỉ ghi nhật ký lượt đăng ký mới. Không có bản đồ, không quản lý trạng thái sinh viên đang học. Bật lại một queue đã tồn tại là nhận bù; thêm subscription mới phải dùng queue chưa tồn tại.
+- T1–T13 và các ví dụ log từ 30/11 là minh chứng lịch sử, chưa thay thế việc chạy lại bộ E2E cho bản mới. Những chỗ dùng tên Game hoặc mã lần gửi cũ thuộc phiên bản đó.

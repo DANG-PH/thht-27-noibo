@@ -51,8 +51,8 @@ Mỗi ô dưới đây là **một chương trình riêng** (một file `main.go
 | Finance | `cmd/finance-sub` | Kịch bản (ii): subscriber `student.*` | `thht27-finance` |
 | Notification | `cmd/notification-sub` | Kịch bản (ii): subscriber `student.*` | `thht27-notification` |
 | Analytics | `cmd/analytics-sub` | Kịch bản (ii): subscriber `#` | `thht27-analytics` |
-| Game | `cmd/game-sub` | Kịch bản (ii): subscriber `student.enrolled`, **thêm sau** | `thht27-game` |
-| Dashboard | `cmd/dashboard` | API **chỉ đọc** cho web: đọc log, hỏi RabbitMQ, chuyển tiếp lệnh gửi sang Academic | `thht27-dashboard`, cổng 18028 |
+| Enrollment Audit | `cmd/audit-sub` | Kịch bản (ii): subscriber `student.enrolled`, **thêm sau** | `thht27-audit` |
+| Dashboard | `cmd/dashboard` | API quan sát: đọc log/CSDL ở chế độ chỉ đọc, hỏi RabbitMQ; thao tác gửi chuyển tiếp sang Academic | `thht27-dashboard`, cổng 18028 |
 | Giao diện | **repo riêng** `thht-27-fe` (Next.js) | Trang web demo | `thht27-web`, cổng 3027 |
 | RabbitMQ | `docker-compose.yml` | Broker | container `nmtht-rabbitmq` |
 | Verify | `cmd/verify` | Công cụ dòng lệnh đối chiếu log + CSDL, in ĐẠT/KHÔNG ĐẠT | chạy tay |
@@ -66,7 +66,7 @@ Mỗi ô dưới đây là **một chương trình riêng** (một file `main.go
 | `finance.events` ← `student.*` | queue + binding | Finance tự tạo | |
 | `notification.events` ← `student.*` | queue + binding | Notification tự tạo | |
 | `analytics.events` ← `#` | queue + binding | Analytics tự tạo | |
-| `game.events` ← `student.enrolled` | queue + binding | Game tự tạo | Không nhận sự kiện hủy |
+| `audit.events` ← `student.enrolled` | queue + binding | Enrollment Audit tự tạo | Không nhận sự kiện hủy |
 | `academic.dlx` → `academic.dead-letter` | exchange fanout + queue | Mọi bên (qua `DeclareQueue`) | Mọi queue nghiệp vụ có `x-dead-letter-exchange = academic.dlx` |
 
 ### 1.3. Hành trình của một sự kiện
@@ -83,7 +83,7 @@ Trình duyệt ─ POST /api/send ─► nginx ─► Dashboard ─ POST /api/en
   (i) default exchange, key finance.work           (ii) exchange academic.events, key = event_type
           │                                                │  chép vào MỌI queue có binding khớp
   queue finance.work                              finance.events, notification.events,
-          │  prefetch 1: mỗi thông điệp → 1 worker  analytics.events, game.events
+          │  prefetch 1: mỗi thông điệp → 1 worker  analytics.events, audit.events
  ③ consumer.process     Decode (sai hợp đồng → Nack không requeue → dead-letter)
                         log "received" → handler(ev)
                            nil            → Ack                 → log "processed"
@@ -169,7 +169,7 @@ Quy tắc: tầng trên gọi tầng dưới qua **interface khai báo ở tần
 | 7 | ○ | `internal/infra/sqlitedb/sqlitedb.go` | WAL, `busy_timeout`, `_txlock=immediate` để làm gì? Vì sao vẫn phải thử lại khi `SQLITE_BUSY`? |
 | 8 | ★ | `internal/academic/academic.go` (`Send`), `outbox.go`, `relay.go`, `sqlite/store.go` | Dual write là gì? Lease giải quyết gì? Vì sao gửi tuần tự và dừng lô khi lỗi? |
 | 9 | ○ | `cmd/verify/main.go` | Vì sao phải đếm hóa đơn trong CSDL, không tin mỗi nhật ký ack? |
-| 10 | · | `cmd/*/main.go`, `cmd/dashboard/*`, `scripts/e2e.sh` | Mỗi `main` nối các tầng thế nào; Dashboard vì sao chỉ đọc |
+| 10 | · | `cmd/*/main.go`, `cmd/dashboard/*`, `scripts/e2e.sh` | Mỗi `main` nối các tầng thế nào; Dashboard phân biệt truy vấn quan sát với chuyển tiếp thao tác gửi |
 
 **Cách đọc một file ★:** (1) đọc chú thích đầu file – đã viết để giải thích *vì sao*; (2) đọc các hàm public; (3) theo một sự kiện đi qua file đó, ví dụ `ev-dfdf-006` trong `docs/evidence/T2-worker-chet.txt`; (4) trả lời câu hỏi ở cột cuối, thành tiếng.
 
@@ -607,7 +607,7 @@ Ban đầu `verify` chỉ đọc nhật ký ack. Khi làm T11a (chết sau khi g
 6. Để giữ thứ tự: nếu bỏ qua dòng lỗi, sự kiện sau sẽ tới trước sự kiện trước. Dừng lô thì lần sau thử lại từ chính dòng lỗi.
 7. **Publisher confirm**: broker → producer, "tôi đã nhận và lưu thông điệp" (Academic mới được `MarkPublished`). **Consumer ack**: consumer → broker, "tôi xử lý xong, xóa đi". Hai chiều khác nhau, bảo vệ hai đoạn khác nhau của đường đi.
 8. Mỗi worker giữ tối đa một thông điệp chưa ack → chỉ worker **rảnh** mới nhận việc tiếp (*fair dispatch*). Prefetch = 100: broker đẩy thông điệp cho các worker xoay vòng **bất kể** worker đó đang bận hay rảnh. Ba worker cùng tốc độ thì T1 vẫn ra 4/4/4, nhưng một worker chậm sẽ bị dồn phần của nó trong khi worker nhanh ngồi không; nếu thông điệp đã nằm sẵn trong queue khi worker đầu tiên kết nối (như T7–T8), worker đó ôm hết. Khi một worker chết (T2), **toàn bộ** thông điệp nó đang giữ chưa ack đều được giao lại, không chỉ một.
-9. Analytics (`#`) tự nhận. Finance, Notification (`student.*`) **không** nhận vì `payment.completed` không bắt đầu bằng `student`. Game không. Sửa: thêm hằng số và kiểu dữ liệu trong `internal/event/event.go` (`Types`), phía phát sự kiện, và handler của subscriber nào muốn xử lý (bind thêm `payment.*`). Topology broker không phải sửa tay.
+9. Analytics (`#`) tự nhận. Finance, Notification (`student.*`) **không** nhận vì `payment.completed` không bắt đầu bằng `student`. Enrollment Audit không. Sửa: thêm hằng số và kiểu dữ liệu trong `internal/event/event.go` (`Types`), phía phát sự kiện, và handler của subscriber nào muốn xử lý (bind thêm `payment.*`). Topology broker không phải sửa tay.
 10. Viết `internal/finance/postgres` cài đặt `finance.Repository` (bảng `processed_events` vẫn có `PRIMARY KEY`, transaction dùng `SELECT … FOR UPDATE` hoặc `INSERT … ON CONFLICT DO NOTHING` thay cho `BEGIN IMMEDIATE`); sửa dòng mở CSDL trong `cmd/finance-worker/main.go` và `cmd/verify/main.go` (đếm hóa đơn). Không sửa: `internal/finance` (nghiệp vụ), `consumer`, `rabbitmq`, Academic, các subscriber (chúng không dùng CSDL Finance).
 11. Không. Exchange không lưu thông điệp; nó chỉ chép vào những queue **đang tồn tại** lúc publish. Queue của subscriber mới được tạo khi nó bật lần đầu. `verify` đánh dấu "· chưa tham gia" (T6). Muốn đọc lại quá khứ thì phải dùng log bền như Kafka hoặc RabbitMQ Streams.
 12. Relay gửi theo đúng thứ tự ghi. Nhưng khi nhiều worker cùng xử lý và có giao lại, thứ tự **hoàn thành** có thể đảo: T2 có `ev-dfdf-006` được giao lại nên xong sau `007`. Muốn giữ thứ tự theo từng sinh viên: chia queue theo khóa (consistent hash exchange), mỗi queue một consumer (báo cáo mục 6.3).
@@ -618,3 +618,11 @@ Ban đầu `verify` chỉ đọc nhật ký ack. Khi làm T11a (chết sau khi g
 ## Phụ lục – Đọc thêm cho bản thân (không cần cho bảo vệ)
 
 Nếu muốn hiểu sâu hơn các lựa chọn ở trên, cuốn *Designing Data-Intensive Applications* (bản PDF trên máy) có chương 11 *Stream Processing*: các mục *Messaging systems* (chia việc và phát bản sao, ack và giao lại), *Keeping systems in sync* (dual writes), *Fault tolerance* (idempotence); và chương 4 *Modes of Data Flow*. Phần này chỉ để tự học, không đưa vào báo cáo.
+
+## Cập nhật: bằng chứng theo từng lần thử
+
+- Giữ `run_id` khi đổi trang; không lấy lần mới nhất do người xem khác gửi làm kết quả của mình. Có tạm dừng hiển thị, xem event ID, lọc log và tải JSON.
+- API `/api/runs` lấy đủ danh sách sự kiện từ CSDL Academic; kịch bản work đọc số hóa đơn thật trong Finance ở chế độ chỉ đọc. Manifest bao gồm cả sự kiện còn trong outbox. Không đọc được nguồn cần thiết thì chưa kết luận ĐẠT.
+- Pub/Sub phải có đủ Finance, Notification, Analytics; các lỗi thiếu subscriber, tập rỗng, xử lý thành công lặp và nhận sai binding đều không được báo ĐẠT.
+- Enrollment Audit thay Game: chỉ ghi nhật ký lượt đăng ký mới. Không có bản đồ, không quản lý trạng thái sinh viên đang học. Bật lại một queue đã tồn tại là nhận bù; thêm subscription mới phải dùng queue chưa tồn tại.
+- T1–T13 và các ví dụ log từ 30/11 là minh chứng lịch sử, chưa thay thế việc chạy lại bộ E2E cho bản mới. Những chỗ dùng tên Game hoặc mã lần gửi cũ thuộc phiên bản đó.

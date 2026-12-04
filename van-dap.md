@@ -11,19 +11,19 @@ Mỗi câu trả lời ngắn gọn, kèm chỗ chứng minh (file / ca kiểm t
 Message Queue: một thông điệp tới **đúng một** consumer trong nhóm – để chia tải. Pub/Sub: mỗi subscriber có đăng ký nhận **một bản sao** – để phân phối cho nhiều ứng dụng khác nhau. Trong RabbitMQ khác nhau ở chỗ nhiều consumer đọc **chung một queue** hay mỗi bên **một queue riêng** bind vào exchange. → T1 vs T4.
 
 **2. Producer, Consumer, Message Channel trong demo là gì?** [Cả nhóm]
-Producer: Academic. Consumer: Finance Worker (i); Finance, Notification, Analytics, Game (ii). Channel: queue `finance.work`, exchange `academic.events`, các queue `*.events`.
+Producer: Academic. Consumer: Finance Worker (i); Finance, Notification, Analytics, Enrollment Audit (ii). Channel: queue `finance.work`, exchange `academic.events`, các queue `*.events`.
 
 **3. Exchange, queue, binding, routing key là gì?** [Cả nhóm]
 Producer gửi tới **exchange** kèm **routing key**; **binding** là quy tắc "exchange → queue nếu key khớp mẫu"; **queue** giữ thông điệp tới khi consumer lấy và ack.
 
 **4. Vì sao kịch bản (ii) dùng exchange topic mà không dùng fanout?** [Đăng, Hùng]
-Fanout chép cho mọi queue, không lọc được. Topic cho mỗi subscriber đăng ký theo mẫu: Finance `student.*`, Analytics `#`, Game `student.enrolled`. → T10: sự kiện hủy không tới Game.
+Fanout chép cho mọi queue, không lọc được. Topic cho mỗi subscriber đăng ký theo mẫu: Finance `student.*`, Analytics `#`, Enrollment Audit `student.enrolled`. → T10: sự kiện hủy không tới Enrollment Audit.
 
 **5. `*` và `#` khác nhau thế nào?** [Cả nhóm]
 `*` khớp đúng một từ, `#` khớp không hoặc nhiều từ. `student.*` khớp `student.enrolled` nhưng không khớp `student.enrolled.late`; `#` khớp mọi thứ. → `internal/infra/rabbitmq/rabbitmq_test.go`.
 
 **6. "Subscriber nhận sự kiện theo đăng ký của mình" được chứng minh ở đâu?** [Hùng]
-T10: binding lấy từ broker (`rabbitmqctl list_bindings`), sau đó bảng `verify` cho cột Game "– (không đăng ký)" ở các sự kiện hủy, log Game không có `dropped`. Trên web: trang Bằng chứng (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ** (bảng binding × loại tin, đọc thẳng từ broker) và tab **Kiểm tra yêu cầu**, dòng T10.
+T10: binding lấy từ broker (`rabbitmqctl list_bindings`), sau đó bảng `verify` cho cột Enrollment Audit "– (không đăng ký)" ở các sự kiện hủy, log Enrollment Audit không có `dropped`. Trên web: trang Bằng chứng (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ** (bảng binding × loại tin, đọc thẳng từ broker) và tab **Kiểm tra yêu cầu**, dòng T10.
 
 **7. Event-driven integration giảm phụ thuộc ở những mặt nào, còn phụ thuộc gì?** [Đăng]
 Giảm: không biết danh sách bên nhận, không cần bên nhận đang chạy, không biết địa chỉ bên nhận. Còn: **định dạng thông điệp** (hợp đồng) và **broker** (phụ thuộc mới). → Báo cáo mục 6.7.
@@ -79,14 +79,14 @@ Có: Relay gửi xong nhưng chết trước khi đánh dấu → lần sau gử
 Không, khi nhiều worker song song: T2 có `011` xong trước `010`. Relay thì gửi theo thứ tự ghi. Muốn thứ tự theo sinh viên phải phân queue theo khóa.
 
 **22. Subscriber thêm sau có nhận được sự kiện cũ không?** [Cả nhóm]
-Không. Exchange không lưu thông điệp, chỉ chép vào queue **đang tồn tại** lúc publish. → T6: cột Game "· (chưa tham gia)". Subscriber đã có queue mà tạm tắt thì không mất gì (T5). Muốn đọc lại lịch sử: Kafka hoặc RabbitMQ Streams.
+Không. Exchange không lưu thông điệp, chỉ chép vào queue **đang tồn tại** lúc publish. → T6: cột Enrollment Audit "· (chưa tham gia)". Subscriber đã có queue mà tạm tắt thì không mất gì (T5). Muốn đọc lại lịch sử: Kafka hoặc RabbitMQ Streams.
 
 ---
 
 ## C. Thiết kế và công nghệ
 
 **23. Thêm subscriber mới cần sửa gì?** [Cả nhóm]
-Chỉ viết chương trình mới tự khai báo queue riêng và binding (chép `cmd/finance-sub`). Không sửa Academic. → T6, commit thêm Game không đổi file nào của Academic.
+Chỉ viết chương trình mới tự khai báo queue riêng và binding (chép `cmd/finance-sub`). Không sửa Academic. → T6, commit thêm Enrollment Audit không đổi file nào của Academic.
 
 **24. Vì sao chọn RabbitMQ mà không chọn Kafka, Redis?** [Hùng]
 RabbitMQ có sẵn queue, ack, persistence, DLQ, exchange topic – đủ cả hai mô hình bằng cấu hình. Redis Pub/Sub không lưu thông điệp, không ack. Kafka mạnh khi cần lưu và đọc lại luồng sự kiện lớn, vượt phạm vi demo. → Báo cáo 2.8.
