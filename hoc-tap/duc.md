@@ -38,7 +38,7 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 3. Academic trả **HTTP 202: đã tiếp nhận**. Lúc này chưa thể kết luận Finance đã xử lý.
 4. Relay đọc outbox và publish lên RabbitMQ. Broker xác nhận nhận tin bằng **publisher confirm**. Relay đánh dấu đã gửi.
 5. Worker hoặc subscriber nhận, kiểm tra dữ liệu, làm nghiệp vụ rồi **ack**. Ack là lời báo “đã xử lý xong” cho broker.
-6. Dashboard đọc nhật ký; riêng kịch bản Message Queue còn đối chiếu CSDL hóa đơn. Trang web thể hiện kết quả của đúng lần thử đang chọn.
+6. Dashboard đọc nhật ký; riêng kịch bản Message Queue còn đối chiếu CSDL hóa đơn. Trang web thể hiện kết quả của đúng lần gửi đang chọn.
 
 ### Có gì trong một sự kiện?
 
@@ -59,7 +59,7 @@ Academic gửi sự kiện vào `finance.work` thông qua default exchange. Work
 
 ### Ví dụ nhìn thấy được trên demo
 
-Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại có thể xếp hàng. Cuối lần thử, phải có 12 sự kiện được xử lý và mỗi sự kiện đúng một hóa đơn. Có thể thấy W1/W2/W3 mỗi bên 4, nhưng **chia đều tuyệt đối không phải điều kiện bắt buộc**.
+Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại có thể xếp hàng. Cuối lần gửi, phải có 12 sự kiện được xử lý và mỗi sự kiện đúng một hóa đơn. Có thể thấy W1/W2/W3 mỗi bên 4, nhưng **chia đều tuyệt đối không phải điều kiện bắt buộc**.
 
 Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơn này là dữ liệu thật trong CSDL demo, không phải thanh toán thật.
 
@@ -77,7 +77,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 |---|---|---|
 | Finance | `student.*` | Ghi nhận nghĩa vụ học phí qua log |
 | Notification | `student.*` | Ghi thông báo đăng ký/hủy qua log |
-| Analytics | `#` | Thống kê các lượt trong lần thử |
+| Analytics | `#` | Thống kê các lượt trong lần gửi |
 | Enrollment Audit | `student.enrolled` | Nhật ký đăng ký mới, thêm sau |
 
 `*` thay đúng một từ, `#` thay không hoặc nhiều từ. `student.enrolled` khớp cả bốn hàng trên. `student.dropped` chỉ khớp ba hàng đầu. Vì vậy nút **Hủy** giúp nhìn rõ “nhận theo đăng ký”.
@@ -90,9 +90,9 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 
 ### Đọc theo thứ tự: gửi → đường đi → kết quả → bằng chứng
 
-- **Phòng đào tạo:** nơi chủ động tạo lần thử. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
-- **Sơ đồ:** đường đi và số tin. Queue lấy số liệu toàn hệ thống; kết quả xử lý lọc theo lần thử đang chọn.
-- **Kết quả lần thử:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
+- **Phòng đào tạo:** nơi chủ động tạo lần gửi. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
+- **Sơ đồ:** đường đi và số tin. Queue lấy số liệu toàn hệ thống; kết quả xử lý lọc theo lần gửi đang chọn.
+- **Kết quả xử lý:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
 - **Bằng chứng:** Kiểm tra yêu cầu → Cấu hình RabbitMQ → Hộp lỗi → Nhật ký. Chọn event ID và lọc log khi cần giải thích một tin.
 
 | Từ trên màn hình | Hiểu đơn giản |
@@ -113,7 +113,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Có nút **Tạm dừng để đọc** và **Tải bằng chứng JSON**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Đừng nhầm ảnh chụp ở giữa luồng với kết quả cuối cùng.
+Có nút **Tạm dừng để đọc** và **Lưu bằng chứng**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Ô **Kết quả đang xem** chọn theo số tin và giờ gửi. Mã lần gửi chỉ hiện trong **Chi tiết đối chiếu** và file JSON. “Hoàn tất” là kết quả xử lý một lô; “Đạt” từng yêu cầu xem ở Bằng chứng, tách khỏi phần thử lỗi bổ sung.
 
 ## 6. Vai trò của Đức trong hệ thống
 
@@ -122,17 +122,17 @@ Có nút **Tạm dừng để đọc** và **Tải bằng chứng JSON**. Tạm 
 | Khối trên trang | Dữ liệu từ đâu? | Đức cần giải thích gì? |
 |---|---|---|
 | Chọn sinh viên/học phần | API catalog của Academic qua Dashboard | Ba tên nhóm; mã SV là mã demo |
-| Nút Đăng ký / Gửi lô | HTTP POST đến Dashboard rồi Academic | Tạo lần thử mới, giữ run ID trả về |
+| Nút Đăng ký / Gửi lô | HTTP POST đến Dashboard rồi Academic | Tạo lần gửi mới, giữ run ID trả về |
 | Gói tin chạy trên sơ đồ | Nhật ký thực tế gửi qua SSE | Đây là diễn họa log, không phải ảnh chụp gói mạng |
 | Ready / Unacked / Consumers | RabbitMQ Management API | Số liệu toàn hệ thống, có độ trễ lấy mẫu |
-| Kết quả lần thử | Manifest + log đầy đủ từ API runs | Không dùng riêng cửa sổ SSE hữu hạn để kết luận |
+| Kết quả xử lý | Manifest + log đầy đủ từ API runs | Không dùng riêng cửa sổ SSE hữu hạn để kết luận |
 | Hóa đơn Message Queue | Đối chiếu CSDL Finance | Chỉ đủ log thì chưa chắc đủ hóa đơn |
 
 ### Ví dụ Đức phải đọc được
 
 Bấm **Gửi 12 lượt**, trang nhận run ID A. Người khác gửi run B ở trình duyệt khác. Trang của Đức vẫn xem A. Nếu đang 11/12 đã publish thì chưa báo hoàn tất. Khi đủ xử lý, CSDL phải có đúng một hóa đơn cho từng event mới kết luận đạt.
 
-Ở Pub/Sub, thử **chỉ hủy** một học phần. Finance phải hiện hoạt động hủy, dù lần thử này không có đăng ký trước đó. Analytics có biến động −1 là hợp lý; không gọi đó là “−1 sinh viên đang học”.
+Ở Pub/Sub, thử **chỉ hủy** một học phần. Finance phải hiện hoạt động hủy, dù lần gửi này không có đăng ký trước đó. Analytics có biến động −1 là hợp lý; không gọi đó là “−1 sinh viên đang học”.
 
 **Cách nói phần việc:** “Em phụ trách giao diện và trình diễn. Em hiển thị từng giai đoạn, giữ bằng chứng theo run ID, cho xem event ID/log gốc và tránh báo đạt khi nguồn dữ liệu chưa đủ.” Chỉ nhận phần việc thực sự hiểu và có thể chỉ vào mã.
 
@@ -140,13 +140,13 @@ Bấm **Gửi 12 lượt**, trang nhận run ID A. Người khác gửi run B �
 
 ### Nhánh gửi yêu cầu
 
-`RegistrationPortal` → `POST /api/send` → Dashboard → Academic → trả run ID và event ID → `useRunSession` giữ lần thử mới.
+`RegistrationPortal` → `POST /api/send` → Dashboard → Academic → trả run ID và event ID → `useRunSession` giữ lần gửi mới.
 
-Đừng hiển thị “đã xử lý thành công” ngay khi POST thành công. Chỉ nói “Academic đã tiếp nhận”. Một timeout cũng chưa chắc yêu cầu thất bại: kiểm tra danh sách lần thử trước khi bấm gửi lại.
+Đừng hiển thị “đã xử lý thành công” ngay khi POST thành công. Chỉ nói “Academic đã tiếp nhận”. Một timeout cũng chưa chắc yêu cầu thất bại: kiểm tra danh sách lần gửi trước khi bấm gửi lại.
 
 ### Nhánh đọc bằng chứng
 
-SSE cập nhật diễn biến gần thời gian thực. API `/api/runs` trả tập sự kiện kỳ vọng, nhật ký đầy đủ và số hóa đơn. `useRunSession` kết hợp nguồn, lọc đúng lần thử. `RunOutcome` và các bảng render dữ liệu đó.
+SSE cập nhật diễn biến gần thời gian thực. API `/api/runs` trả tập sự kiện kỳ vọng, nhật ký đầy đủ và số hóa đơn. `useRunSession` kết hợp nguồn, lọc đúng lần gửi. `RunOutcome` và các bảng render dữ liệu đó.
 
 | Đọc theo thứ tự | File trong repo FE | Câu hỏi tự trả lời |
 |---|---|---|
@@ -223,7 +223,7 @@ Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. 
 3. **Tại sao không tự đổi sang run mới nhất?** Người khác có thể gửi tin; đổi tự động làm mất bằng chứng lần đang trình bày.
 4. **Thiếu API đối chiếu CSDL có được báo đạt không?** Work phải chờ xác minh, không lấy log thay kết luận về hóa đơn.
 5. **Tạm dừng có dừng worker không?** Không; chỉ đóng băng dữ liệu đang xem.
-6. **Bấm hủy thấy biến động −1 có sai không?** Không, nếu nhãn là biến động của lần thử. Sẽ sai nếu gọi là tổng sinh viên đang học.
+6. **Bấm hủy thấy biến động −1 có sai không?** Không, nếu nhãn là biến động của lần gửi. Sẽ sai nếu gọi là tổng sinh viên đang học.
 
 ### Checklist trước khi lên trình bày
 

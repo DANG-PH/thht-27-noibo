@@ -14,7 +14,7 @@ Tên demo: Phạm Hải Đăng (SV001), Nguyễn Việt Hùng (SV002), Phạm Mi
 |---|---|---|
 | 0–1 phút | Hùng mở Giới thiệu | “Khi đăng ký học phần, nhiều phần mềm cần biết. Nhóm dùng RabbitMQ; hai kịch bản giải hai nhu cầu khác nhau.” |
 | 1–3 phút | Đức mở Message Queue, bấm Gửi 12 lượt | Đăng chỉ một queue và W1/W2/W3. Một sự kiện giao cho một worker; tổng 12 sự kiện, mỗi event đúng một hóa đơn. Không cần phân bố đúng 4–4–4. |
-| 3–4 phút | Đức tạm dừng để đọc; mở một event ID và tải JSON | Hùng phân biệt tiếp nhận, confirm, xử lý; chỉ đối chiếu CSDL và log. Ghi lại run ID. |
+| 3–4 phút | Đức tạm dừng để đọc; mở một event ID và bấm Lưu bằng chứng | Hùng phân biệt tiếp nhận, confirm, xử lý; chỉ đối chiếu CSDL và log. Nhận diện kết quả bằng số tin và giờ gửi; run ID nằm trong Chi tiết đối chiếu. |
 | 4–6 phút | Đức mở Pub/Sub, chọn SV001, đăng ký TH301 | Hùng chỉ cùng event ID ở các subscriber; mỗi ứng dụng có queue riêng. Finance Pub/Sub là hoạt động từ log. |
 | 6–7 phút | Đức bấm Hủy TH301 | Ba ứng dụng gốc nhận, Audit không nhận vì binding `student.enrolled`. Analytics là biến động của lần thử. |
 | 7–9 phút | Đăng trình diễn thêm Audit trên môi trường demo riêng | Queue mới tự bind vào exchange; gửi sự kiện mới; mở commit chỉ thêm subscriber và T6. Không sửa/restart Academic để thêm bên nhận. |
@@ -33,7 +33,7 @@ Thêm queue mới không nhận lịch sử trước lúc queue/binding tồn t�
 
 - Chưa đủ xử lý: đợi và đọc ba mốc; không bấm gửi liên tục. Queue có độ trễ lấy mẫu.
 - Mất Dashboard: trang có thể chưa nhận dữ liệu mới; kiểm tra kết nối và mở log/JSON dự phòng. Không nói RabbitMQ mất tin chỉ vì frontend mất kết nối.
-- Run bị nhầm: chọn lại run ID đã ghi. Không trộn số của hai lần gửi.
+- Kết quả bị nhầm: chọn lại theo số tin và giờ gửi; mở Chi tiết đối chiếu nếu cần mã lần gửi. Không trộn số của hai lần gửi.
 - Lỗi xảy ra ngoài dự tính: dừng gây lỗi, khôi phục tiến trình dự án, dùng minh chứng sẵn để giải thích. Không restart tất cả dịch vụ VPS.
 
 Bản ngày 04/12/2026 đạt 14/14 ca E2E với RabbitMQ thật. Log 30/11 còn tên Game là lịch sử, giữ nguyên. Điền MSSV thật trước khi nộp; không lấy SV001–SV003 làm MSSV.
