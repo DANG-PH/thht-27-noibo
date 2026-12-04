@@ -23,7 +23,7 @@ Fanout chép cho mọi queue, không lọc được. Topic cho mỗi subscriber 
 `*` khớp đúng một từ, `#` khớp không hoặc nhiều từ. `student.*` khớp `student.enrolled` nhưng không khớp `student.enrolled.late`; `#` khớp mọi thứ. → `internal/infra/rabbitmq/rabbitmq_test.go`.
 
 **6. "Subscriber nhận sự kiện theo đăng ký của mình" được chứng minh ở đâu?** [Hùng]
-T10: binding lấy từ broker (`rabbitmqctl list_bindings`), sau đó bảng `verify` cho cột Game "– (không đăng ký)" ở các sự kiện hủy, log Game không có `dropped`. Trên web: tab Topology.
+T10: binding lấy từ broker (`rabbitmqctl list_bindings`), sau đó bảng `verify` cho cột Game "– (không đăng ký)" ở các sự kiện hủy, log Game không có `dropped`. Trên web: trang Bằng chứng (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ** (bảng binding × loại tin, đọc thẳng từ broker) và tab **Kiểm tra yêu cầu**, dòng T10.
 
 **7. Event-driven integration giảm phụ thuộc ở những mặt nào, còn phụ thuộc gì?** [Đăng]
 Giảm: không biết danh sách bên nhận, không cần bên nhận đang chạy, không biết địa chỉ bên nhận. Còn: **định dạng thông điệp** (hợp đồng) và **broker** (phụ thuộc mới). → Báo cáo mục 6.7.
@@ -127,3 +127,18 @@ Kịch bản (i): mỗi sự kiện xử lý đúng một lần – đối chi�
 
 **34. Thêm worker có luôn nhanh hơn không?** [Hùng]
 Chỉ khi nút thắt ở consumer. T9: 1 worker 6,4 s, 3 worker 2,3 s; phần gửi và đối chiếu không giảm nên tăng tiếp sẽ lợi ít dần.
+
+**35. Ô đặc và ô viền trong hàng đợi trên sơ đồ là gì? Sao bấm từng tin thì hầu như không thấy?** [Đức]
+Ô đặc = tin đang chờ trong queue, chưa giao cho ai (Ready); ô viền = đã giao cho bên nhận, chưa ack (Unacked). Trên VPS mỗi worker mất 2 giây một tin, 3 worker xử lý khoảng 1,5 tin/giây: bấm từng tin thì luôn có worker rảnh nên tin không phải chờ; "Gửi 12 lượt" thì 3 tin vào 3 worker (ô viền, không quá 3 vì prefetch 1), 9 tin chờ (ô đặc). Số liệu lấy từ Management API; RabbitMQ mặc định chỉ lấy mẫu 5 giây một lần nên nhóm chỉnh xuống 1 giây trong `rabbitmq/demo.conf` (`collect_statistics_interval` **và** `management.sample_retention_policies.*` – thiếu cái sau thì vẫn 5 giây). Đo: số liệu trễ 1,3 giây thay vì 4,2 giây.
+
+**36. Tin nào vào hộp lỗi? Xem tin trong hộp lỗi thế nào?** [Đức, Hùng]
+Tin sai hợp đồng (nút "Gửi tin lỗi": thiếu `student_id`, `course_id`, `credits = -1`) và tin xử lý lỗi cả lần giao lại. Bên nhận `nack(requeue=false)` → `academic.dlx` → `academic.dead-letter`. Ở Publish/Subscribe một tin lỗi thành 4 bản trong hộp (mỗi hệ thống từ chối bản sao của mình). Xem: trang Bằng chứng → tab **Hộp lỗi** (Dashboard gọi `POST /api/queues/%2F/academic.dead-letter/get` với `ack_requeue_true` – đọc rồi trả lại, không xóa), hoặc trang quản trị RabbitMQ → Get messages, chọn "Nack message requeue true". Header `x-death` ghi queue đã từ chối, lý do `rejected`, số lần, thời điểm. → T3, `cmd/dashboard/deadletter.go`.
+
+**37. Sao tab Cấu hình RabbitMQ ở Publish/Subscribe ghi Finance có 1 bên đọc, mà Message Queue có 3 worker?** [Cả nhóm]
+Hai queue khác nhau. Message Queue: một queue chung `finance.work`, 3 worker W1–W3 cùng đọc để chia việc (competing consumers). Publish/Subscribe: Finance chỉ là một trong 4 hệ thống nhận bản sao, đọc queue riêng `finance.events` bằng một chương trình `finance-sub`. Muốn chia việc ở đây thì chạy thêm `finance-sub` đọc chung `finance.events` – kết hợp hai cách: exchange chép bản sao cho từng hệ thống, trong mỗi hệ thống nhiều worker chia nhau.
+
+**38. Backend là monolith à? 9 chương trình chung một repo.** [Đăng]
+Không. Monolith là **một tiến trình** chứa mọi chức năng, gọi nhau bằng hàm. Ở đây là **monorepo**: một kho mã chứa 9 chương trình chạy thành **tiến trình riêng** (pm2 liệt kê từng cái, mỗi ứng dụng một CSDL riêng), chỉ nói chuyện qua RabbitMQ – tắt Notification thì phần còn lại vẫn chạy (T5). Monorepo là cách tổ chức mã nguồn; monolith là cách triển khai. Xem câu 28b về lý do chung repo.
+
+**39. Có dùng Saga không? Outbox với Saga khác gì, có thay RabbitMQ được không?** [Đăng]
+Không thay được – cả hai là mẫu chạy **trên** broker. Outbox giải bài toán của một bên gửi: lưu dữ liệu và gửi tin "cùng thành công hoặc cùng thất bại" (Academic ghi đăng ký + tin trong một transaction, Relay gửi sau). Saga điều phối một nghiệp vụ **nhiều bước qua nhiều service**, bước sau lỗi thì chạy bước bù (compensation) để hoàn tác bước trước. Đề này không cần Saga: đăng ký không chờ Finance hay Notification trả lời, các bên chỉ phản ứng với sự kiện. Nếu thêm luật "không đóng học phí thì hủy đăng ký" thì đó là Saga: Finance phát `payment.failed`, Academic nhận và hủy (bước bù) – vẫn qua RabbitMQ, vẫn cần outbox ở mỗi bên gửi.

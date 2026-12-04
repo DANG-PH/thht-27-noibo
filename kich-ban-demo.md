@@ -4,7 +4,7 @@
 
 - **30 phút trước:** Đăng reset dữ liệu demo để mọi số liệu bắt đầu từ 0 (dễ theo dõi hơn hàng trăm sự kiện cũ):
   `ssh root@<ip VPS>` → `cd /root/thht-27 && bash scripts/reset-demo.sh --pm2`.
-- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), tab (i), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Mở sẵn trang **① Giới thiệu**: mở đầu bằng hai cặp hình ở đó (30 giây) rồi bấm **Thử demo**. Ở trang Thử demo, khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
+- **10 phút trước:** Đức mở <https://thht27.dangpham.id.vn> (hoặc bản Vercel), bấm nút **trình chiếu** ở thanh trên (phóng to 125% cho máy chiếu), rồi F11. Mở sẵn trang **① Giới thiệu**: mở đầu bằng hai cặp hình ở đó (30 giây) rồi sang trang **② Message Queue**. Ở mỗi trang demo, khung **“Vừa xảy ra”** dưới sơ đồ là chỗ chỉ vào khi giải thích từng lần bấm.
 - Đăng mở terminal SSH vào VPS, gõ sẵn `pm2 ls` để kiểm tra 10 tiến trình `thht27-*` đều *online*.
 - Hùng mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ (`ssh -L 15672:127.0.0.1:15672 root@<ip>` → http://localhost:15672).
 - Nếu mạng phòng thi yếu: chạy bản trên máy (`scripts/start-all.sh` + `npm run dev` trong repo `thht-27-fe`).
@@ -15,27 +15,27 @@
 
 > "Đề 07 yêu cầu Academic phát sự kiện `student.enrolled` và làm hai kịch bản độc lập: một queue chia tải cho nhiều Finance Worker, và Pub/Sub phân phối bản sao tới Finance, Notification, Analytics. Nhóm dùng RabbitMQ, backend Go, web Next.js."
 
-Chỉ vào hai tab ở đầu trang: **(i) Message Queue** – "1 hàng đợi, 3 worker chia nhau xử lý" và **(ii) Publish/Subscribe** – "mỗi hệ thống có hàng đợi riêng, nhận bản sao".
+Chỉ vào thanh trang ở đầu: **② Message Queue** – "1 hàng đợi, 3 worker chia nhau xử lý" và **③ Publish/Subscribe** – "mỗi hệ thống có hàng đợi riêng, nhận bản sao".
 
 ## 2. Kịch bản (i) – Message Queue – Đức thao tác, Đăng giải thích (3 phút)
 
 1. Đức bấm **"Gửi 12 lượt"**.
-   > Đăng: "12 hình tròn đặc từ Academic vào queue `finance.work`, rồi mỗi hình chỉ chạy tới **một** worker. Prefetch = 1 nên mỗi worker giữ tối đa một thông điệp – 'đang xử lý dở' không vượt 3. Khung 'Vừa xảy ra' ghi mỗi worker làm bao nhiêu."
-2. Bấm trang **③ Ứng dụng nhận** → bảng Finance: cột "Lập bởi" ghi worker nào lập hóa đơn. Quay lại trang **② Thử demo**.
+   > Đăng: "12 hình tròn đặc từ Academic vào queue `finance.work`. Mỗi worker cần 2 giây cho một tin, nên tin tới nhanh hơn 3 worker xử lý kịp: **9 ô đặc** trong `finance.work` là 9 tin đang xếp hàng, **3 ô viền** là 3 tin đang được xử lý. Prefetch = 1 nên mỗi worker giữ tối đa một tin chưa ack – ô viền không bao giờ quá 3. Mỗi hình chỉ chạy tới **một** worker. Khung 'Vừa xảy ra' ghi bao nhiêu tin phải xếp hàng và mỗi worker làm bao nhiêu."
+2. Kéo xuống bảng **Hóa đơn phòng tài chính đã lập** ngay dưới sơ đồ: cột "Worker" ghi worker nào lập hóa đơn.
 3. Đức bấm **"Gửi 12 lượt"** lần nữa; **ngay lập tức** Đăng chạy `pm2 sendSignal SIGKILL thht27-W1`.
-   > Đăng: "W1 chết khi đang giữ một thông điệp chưa ack. Broker trả thông điệp về queue và giao cho worker khác – hình vuông ■, chỉ số 'được giao lại' tăng, khung 'Vừa xảy ra' ghi thông điệp nào được giao lại cho ai. pm2 tự bật lại W1 sau 3 giây."
-4. Bấm trang **④ Bằng chứng**, tab **đối chiếu**: ô của W1 bị gạch, cùng số đó hiện ở làn khác với dấu ↻; kết luận **ĐẠT – 12/12 xử lý đúng một lần**.
+   > Đăng: "W1 chết khi đang giữ một thông điệp chưa ack. Broker trả thông điệp về queue và giao cho worker khác – hình vuông ■, khung 'Vừa xảy ra' ghi thông điệp nào được giao lại cho ai, bảng hóa đơn ghi 'Giao lại'. pm2 tự bật lại W1 sau 3 giây."
+4. Bấm trang **④ Bằng chứng** (chọn Message Queue), tab **Kiểm tra yêu cầu**: T1 **ĐẠT** – 12/12 xử lý đúng một lần, ba worker cùng chia việc; T2 **ĐẠT** – tin được giao lại vẫn chỉ một hóa đơn. Bên dưới, ô của W1 bị gạch, cùng số đó hiện ở hàng khác với dấu ↻.
 
 ## 3. Kịch bản (ii) – Publish/Subscribe – Đức thao tác, Hùng giải thích (3 phút)
 
-1. Đức chuyển sang tab **(ii)**, bấm **"Gửi 6 lượt"**.
+1. Đức chuyển sang trang **③ Publish/Subscribe**, bấm **"Gửi 6 lượt"**.
    > Hùng: "Mỗi sự kiện tới exchange rồi tách thành 4 gói – mỗi queue riêng nhận một bản sao. Hóa đơn, hộp thư, thống kê, bản đồ cùng cập nhật."
 2. Chỉ vào **nhãn binding** trên từng queue: `student.*`, `#`, `student.enrolled`.
 3. Đức chọn sinh viên SV001, bấm **"Hủy"** ở học phần TH301.
    > Hùng: "Sự kiện `student.dropped` – hình tròn rỗng ○ – tới Finance, Notification, Analytics nhưng **không tới Game**, vì Game chỉ đăng ký `student.enrolled`. Đây là 'nhận sự kiện theo đăng ký của mình'."
-4. Mở trang **④ Bằng chứng → topology**: bảng binding đọc thẳng từ broker × loại sự kiện.
+4. Mở trang **④ Bằng chứng** (chọn Publish/Subscribe) → tab **Cấu hình RabbitMQ**: bảng binding đọc thẳng từ broker × loại sự kiện; tab **Kiểm tra yêu cầu**: T10 **ĐẠT** – "Game không nhận 1 tin hủy". Nếu thầy hỏi vì sao Finance ở đây chỉ có 1 bên đọc: ở Pub/Sub, Finance đọc queue riêng `finance.events` bằng một chương trình; 3 worker là ở `finance.work` của Message Queue. Quay lại trang ③.
 5. **Tắt một subscriber:** Đăng chạy `pm2 stop thht27-notification`; Đức bấm "Gửi 6 lượt".
-   > "Ô Notification chuyển “đang tắt”, Ready của `notification.events` tăng – queue giữ hộ. Các ứng dụng khác vẫn chạy."
+   > "Ô Notification chuyển “đang tắt”, `notification.events` có 6 ô đặc – 6 bản sao chờ, queue giữ hộ. Các ứng dụng khác vẫn chạy."
 
    Đăng chạy `pm2 start thht27-notification` → hộp thư nhận đủ.
 6. **Thêm subscriber không sửa Academic:**
@@ -43,9 +43,12 @@ Chỉ vào hai tab ở đầu trang: **(i) Message Queue** – "1 hàng đợi, 
 
 ## 4. Tình huống lỗi nâng cao – Đăng (2,5 phút)
 
-1. **Thông điệp sai hợp đồng:** Đức bấm "Gửi thông điệp lỗi" → dấu ✕ vào `academic.dead-letter` (hộp lỗi). Hùng mở trang quản trị RabbitMQ → queue `academic.dead-letter` → *Get messages* → header `x-death`.
+1. **Thông điệp sai hợp đồng:** Đức bấm **"Gửi tin lỗi"** → dấu ✕ vào `academic.dead-letter` (hộp lỗi); ở trang Publish/Subscribe là 4 dấu ✕ vì mỗi hệ thống từ chối bản sao của mình. Mở trang **④ Bằng chứng → tab Hộp lỗi**: nội dung tin (thiếu `student_id`, `credits = -1`), queue đã từ chối (đọc từ header `x-death`), lý do.
+   > Đăng: "Tin sai thì thử lại cũng vô ích, nên bên nhận nack không trả lại queue; RabbitMQ chuyển sang hộp lỗi thay vì xóa, để người vận hành xem rồi xử lý tay."
+
+   Nếu thầy muốn xem tận gốc: Hùng mở trang quản trị RabbitMQ → queue `academic.dead-letter` → *Get messages*, chọn **Nack message requeue true** (xem mà không lấy mất tin) → header `x-death`.
 2. **RabbitMQ ngừng hẳn:** Đăng chạy `docker stop nmtht-rabbitmq`. Đức bấm **Đăng ký** 2–3 lần.
-   > Đăng: "Broker ngừng nhưng đăng ký vẫn được nhận – Academic ghi lượt đăng ký và thông điệp vào outbox trong cùng một transaction. Ô 'Outbox chờ gửi' tăng."
+   > Đăng: "Broker ngừng nhưng đăng ký vẫn được nhận – Academic ghi lượt đăng ký và thông điệp vào outbox trong cùng một transaction. Ô Academic ghi 'outbox: N chờ gửi bù'."
 
    Đăng chạy `docker start nmtht-rabbitmq` → sau vài giây outbox về 0, worker tự kết nối lại, hóa đơn xuất hiện.
 3. **Xử lý trùng:** mở `docs/evidence/T11a-…txt` và `T11b-…txt`.
@@ -70,13 +73,13 @@ AMQP_URL="amqp://thht27:<mật khẩu>@localhost:5673/" LOG_DIR=/tmp/audit-logs 
 
 > Đăng: "Một ứng dụng hoàn toàn mới, chạy trên máy em, tự tạo queue `audit.events` và đăng ký nhận sự kiện hủy. `git status` chỉ có thư mục `cmd/audit-sub` – Academic không đổi dòng nào."
 
-Đức mở trang **④ Bằng chứng → topology** trên web: có thêm queue `audit.events`, binding `student.dropped`, 1 consumer; chỉ số "Subscriber online" thành 5/5. Đức bấm **Hủy** một học phần → terminal của audit in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
+Đức mở trang **④ Bằng chứng** (Publish/Subscribe) → tab **Cấu hình RabbitMQ** trên web: có thêm queue `audit.events`, binding `student.dropped`, 1 bên đọc. Đức bấm **Hủy** một học phần → terminal của audit in ra sự kiện; bấm **Đăng ký** → audit không nhận gì.
 
 Dọn sau buổi demo: Ctrl+C, `rm -rf cmd/audit-sub`, và trên VPS `docker exec nmtht-rabbitmq rabbitmqctl delete_queue audit.events` (queue durable vẫn còn sau khi audit tắt).
 
 ## 5. Kết – Hùng (1 phút)
 
-Mở `docs/evidence/summary.txt`: **14/14 ca đạt** với RabbitMQ thật, chạy lại bằng `scripts/e2e.sh`. Nhắc hạn chế: một broker, SQLite một máy, DLQ xử lý thủ công (báo cáo mục 7).
+Trang **④ Bằng chứng → Kiểm tra yêu cầu** của cả hai cách chuyển tin đều **ĐẠT** từ chính lần trình diễn này. Mở `docs/evidence/summary.txt`: **14/14 ca đạt** với RabbitMQ thật, chạy lại bằng `scripts/e2e.sh`. Nhắc hạn chế: một broker, SQLite một máy, DLQ xử lý thủ công (báo cáo mục 7).
 
 ---
 

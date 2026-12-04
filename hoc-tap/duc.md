@@ -22,10 +22,10 @@
 - [ ] Kể lại câu chuyện ở mục 1 trong 1 phút, không nhìn tài liệu.
 - [ ] Chỉ vào từng phần trên màn hình và nói nó lấy dữ liệu từ đâu (mục 3).
 - [ ] Giải thích vì sao bấm "Hủy" thì không có hình nào chạy tới Game.
-- [ ] Giải thích khung “Vừa xảy ra” lấy nội dung ở đâu (mục 3.5).
+- [ ] Giải thích khung “Vừa xảy ra” lấy nội dung ở đâu (mục 3.6).
 - [ ] Có link Vercel của chính mình chạy được.
 - [ ] Đã commit tính năng lọc nhật ký bằng tài khoản GitHub của mình.
-- [ ] Trả lời 11 câu ở mục 9 (đáp án ở mục 10).
+- [ ] Trả lời 14 câu ở mục 9 (đáp án ở mục 10).
 
 ---
 
@@ -80,10 +80,10 @@ Cách của nhóm: Academic chỉ gửi một **sự kiện** ("SV001 đã đăn
 
 | Sự cố | Hệ thống làm gì | Trên màn hình |
 |---|---|---|
-| Một worker chết khi đang xử lý | Thư nó đang giữ chưa ack → RabbitMQ giao cho worker khác | Hình vuông **■** chạy tới worker khác; chỉ số "được giao lại" tăng; ô worker hiện "dừng giữa chừng"; khung "Vừa xảy ra" ghi thư nào được giao lại cho ai |
-| Notification tắt | Hộp `notification.events` giữ thư hộ | Ô Notification "đang tắt" (viền nét đứt), số "chờ" trong hộp tăng, "bên nhận đang bật" 3/4; "Vừa xảy ra": "đang tắt, N bản sao đang chờ trong notification.events" |
-| Thư sai định dạng | Bên nhận từ chối, thư vào dead-letter | Dấu **✕** chạy xuống ô `academic.dead-letter` (hộp lỗi) |
-| RabbitMQ ngừng hẳn | Academic vẫn nhận đăng ký, ghi vào outbox, gửi bù khi broker sống lại | Khung viền đen có dấu ⚠ ở đầu trang; ô Academic "outbox: N chờ gửi bù"; chỉ số "chờ gửi bù (outbox)" tăng rồi về 0 |
+| Một worker chết khi đang xử lý | Thư nó đang giữ chưa ack → RabbitMQ giao cho worker khác | Hình vuông **■** chạy tới worker khác; ô worker hiện "dừng giữa chừng"; khung "Vừa xảy ra" ghi thư nào được giao lại cho ai; bảng hóa đơn ghi "Giao lại" |
+| Notification tắt | Hộp `notification.events` giữ thư hộ | Ô Notification "đang tắt" (viền nét đứt); hàng đợi `notification.events` thêm ô đặc (thư chờ), "kết nối 0"; "Vừa xảy ra": "đang tắt, N bản sao đang chờ trong notification.events" |
+| Thư sai định dạng | Bên nhận từ chối, thư vào dead-letter | Dấu **✕** chạy xuống ô `academic.dead-letter` (hộp lỗi); trang Bằng chứng → tab **Hộp lỗi** cho xem nội dung thư, ai từ chối, vì sao |
+| RabbitMQ ngừng hẳn | Academic vẫn nhận đăng ký, ghi vào outbox, gửi bù khi broker sống lại | Khung viền đen có dấu ⚠ ở đầu trang; ô Academic "outbox: N chờ gửi bù", về 0 khi RabbitMQ chạy lại |
 
 ---
 
@@ -97,6 +97,7 @@ Trình duyệt ◄────────────────────�
                                                          └─ hỏi Academic: outbox còn bao nhiêu thư chưa gửi
 Trình duyệt ──(2) POST /api/send──► Dashboard ──► Academic   (khi bấm Đăng ký / Hủy / Gửi 12 lượt…)
 Trình duyệt ──(3) GET /api/catalog─► Dashboard ──► Academic   (danh sách sinh viên, học phần, học phí)
+Trình duyệt ──(4) GET /api/dead-letters─► Dashboard ──► RabbitMQ   (tab Hộp lỗi: đọc tin trong hộp lỗi rồi trả lại)
 ```
 
 Ba điều phải nói được:
@@ -137,7 +138,7 @@ Ba điều phải nói được:
 | `duplicate` | Finance | Nhận trùng, nhận ra theo `event_id`, không lập thêm | Số "trùng bị chặn" tăng |
 | `rejected` / `dead-lettered` | Bên nhận | Sai định dạng / lỗi lặp lại → dead-letter | Dấu ✕ chạy xuống hộp lỗi |
 | `requeued` | Bên nhận | Lỗi lần đầu, trả lại hàng đợi | – |
-| `subscribed` | Bên nhận | Vừa bật, kèm binding | Ô ứng dụng sáng lại, bảng Topology |
+| `subscribed` | Bên nhận | Vừa bật, kèm binding | Ô ứng dụng hết "đang tắt"; tab Cấu hình RabbitMQ |
 
 ### 2.3. Địa chỉ API
 
@@ -155,72 +156,86 @@ Trong code, mọi lời gọi dùng `API = process.env.NEXT_PUBLIC_API_URL ?? ""
 
 ## 3. Đi một vòng 4 trang
 
-Trang web chia thành **4 trang** để người mới không bị ngợp, và **cố định đen trắng** (không đổi theo chế độ tối của máy). Không có màu nào mang nghĩa: trạng thái được thể hiện bằng **hình** và **chữ**, nên đọc được cả khi in đen trắng hay máy chiếu kém. Mọi nhãn dùng lời thường; rê chuột vào ô hàng đợi hay chỉ số sẽ thấy tên kỹ thuật (Ready, Unacked, Consumer…).
+Trang web có **4 trang**, đọc theo thứ tự, và **cố định đen trắng** (không đổi theo chế độ tối của máy). Không có màu nào mang nghĩa: trạng thái thể hiện bằng **hình** và **chữ**, nên đọc được cả khi in đen trắng hay máy chiếu kém. Không có khung hướng dẫn riêng: bước 1, 2 đánh số ngay tại chỗ bấm, và một dòng gợi ý "← Bấm **Đăng ký** để gửi tin" trên sơ đồ tự ẩn sau lần bấm đầu tiên. Rê chuột vào ô hàng đợi sẽ thấy tên kỹ thuật (Ready, Unacked, Consumer…).
 
 ### 3.1. Thanh đầu trang (có ở mọi trang)
 
 | Thành phần | Nghĩa |
 |---|---|
-| **① Giới thiệu · ② Thử demo · ③ Ứng dụng nhận · ④ Bằng chứng** | 4 trang. Trang đang xem có số tô đen và gạch chân |
-| Chấm "trực tiếp" (đặc) / "đang kết nối" / "mất kết nối, đang thử lại" (rỗng) | Trạng thái kết nối SSE (không hiện ở trang Giới thiệu vì trang đó không cần dữ liệu) |
+| "Đăng ký học phần qua RabbitMQ" · "Nhập môn Tích hợp hệ thống · Chủ đề 07" | Tên trang |
+| **① Giới thiệu · ② Message Queue · ③ Publish/Subscribe · ④ Bằng chứng** | 4 trang. Trang đang xem có số tô đen và gạch chân. Mỗi cách chuyển tin là một trang riêng |
+| Chấm "đã kết nối máy chủ" (đặc) / "đang kết nối máy chủ" / "mất kết nối máy chủ, đang thử lại" (rỗng) | Trạng thái kết nối SSE |
 | Nút **trình chiếu** | Phóng to cả trang 125% cho máy chiếu; trình duyệt nhớ lựa chọn |
 | **mã nguồn**, **báo cáo** | Link GitHub |
-| Hai tab **(i) Message Queue** / **(ii) Publish/Subscribe** (trang ②③④) | Chọn kịch bản. Dòng nhỏ dưới tab: "một hộp thư chung, 3 worker chia nhau xử lý" / "mỗi hệ thống đã đăng ký nhận một bản sao". Kịch bản đang chọn được nhớ khi chuyển trang (địa chỉ có `#i` / `#ii`) |
 | Khung viền đen có dấu ⚠ (chỉ khi lỗi) | Không đọc được Dashboard, hoặc RabbitMQ không trả lời |
+
+Link cũ `/demo`, `/ung-dung` (còn trong tài liệu cũ) tự chuyển về `/message-queue`; có `#ii` thì sang `/pub-sub`.
 
 ### 3.2. Trang ① Giới thiệu (`/`)
 
-Dành cho người chưa biết gì: tiêu đề "Đăng ký học phần qua RabbitMQ", một đoạn nói trang mô phỏng gì, nút **Thử demo**, rồi hai cặp hình:
+Dành cho người chưa biết gì: tiêu đề, một đoạn nói trang mô phỏng gì, nút **Thử demo** (sang trang ②) và **Đọc giải thích**, rồi hai cặp hình:
 
 - **Vì sao cần RabbitMQ:** hình "gọi thẳng từng hệ thống" (một hệ thống tắt là lỗi) đặt cạnh hình "gửi qua RabbitMQ" (hệ thống tắt thì nhận khi bật lại).
-- **Hai cách chuyển thông điệp:** (i) hàng đợi chung, 3 worker chia nhau; (ii) RabbitMQ sao thông điệp cho các hệ thống đã đăng ký, Game chỉ nhận thư "đăng ký". Mỗi hình có link "Thử kịch bản…" dẫn thẳng vào trang Thử demo đúng kịch bản.
+- **Hai cách chuyển thông điệp:** (i) hàng đợi chung, 3 worker chia nhau; (ii) RabbitMQ sao thông điệp cho các hệ thống đã đăng ký, Game chỉ nhận thư "đăng ký". Link dưới mỗi hình dẫn thẳng vào trang ② hoặc ③.
 
-Cuối trang là danh sách 3 trang còn lại. Code: `components/Home.tsx`, hình vẽ ở `components/Figures.tsx` (SVG tĩnh).
+Mục các hệ thống giải thích từng phần mềm; Game ghi rõ "hệ thống nhóm thêm sau", không phải phần mềm có thật của trường, chỉ để kiểm tra hai yêu cầu của đề (thêm bên nhận mà không sửa Phòng đào tạo; chỉ nhận loại tin mình đăng ký). Cuối trang là danh sách 3 trang còn lại. Code: `components/Home.tsx`, hình vẽ ở `components/Figures.tsx` (SVG tĩnh).
 
-### 3.3. Trang ② Thử demo (`/demo`): khung Academic (bên trái)
+### 3.3. Trang ② Message Queue (`/message-queue`) và ③ Publish/Subscribe (`/pub-sub`)
 
-Trang Thử demo chỉ có: tab kịch bản, khung Academic, sơ đồ, khung "Vừa xảy ra" và nút "Tiếp theo" sang trang Ứng dụng nhận. Đầu khung Academic có dòng hướng dẫn "Chọn sinh viên, rồi bấm Đăng ký (hoặc Hủy) ở một học phần". Dưới các nút gửi nhiều có một dòng gợi ý "bấm xong thì xem gì".
+Hai trang dùng chung một bố cục (`components/ScenarioView.tsx`), đọc từ trên xuống đúng thứ tự xảy ra:
 
-| Nút | Gửi gì (`POST /api/send`) | Kịch bản |
+1. Đầu trang: "Cách (i) · chia việc" / "Cách (ii) · gửi bản sao", tên trang, một câu nói cách chuyển tin này làm gì.
+2. Bên trái: khung **Phòng đào tạo** (Academic, bên gửi). Bên phải: **sơ đồ luồng**, chú thích, khung **"Vừa xảy ra"**.
+3. Dưới: dữ liệu bên nhận – trang ② chỉ có Phòng tài chính (bảng hóa đơn); trang ③ có cả 4 hệ thống.
+4. **Thử tình huống lỗi**: các mục bấm mở, mỗi mục ghi cách gây lỗi, điều sẽ thấy trên hình và **lệnh** chạy trên VPS / trên máy (ví dụ `pm2 sendSignal SIGKILL thht27-W1`).
+5. Nút sang trang kế.
+
+### 3.4. Khung Phòng đào tạo (bên trái)
+
+| Nút | Gửi gì (`POST /api/send`) | Trang |
 |---|---|---|
-| Chọn sinh viên + **Đăng ký** (viền đậm) ở một học phần | `{"mode":"…","student_id":"SV001","course_id":"TH301"}` → 1 sự kiện `student.enrolled` | cả hai |
-| **Hủy** (viền nhạt) | thêm `"type":"dropped"` → 1 sự kiện `student.dropped` | chỉ (ii) |
-| **Gửi 12 lượt** (nền đen) / **Gửi 6 lượt** | `{"mode":"…","n":12}` → 12 / 6 sự kiện đăng ký liên tiếp | cả hai |
-| **Gửi thông điệp lỗi** (viền nét đứt) | `{"mode":"…","bad_only":true}` → 1 thư sai định dạng | cả hai |
+| Bước 1 **Chọn sinh viên**, bước 2 **Đăng ký** (nền đen) ở một học phần | `{"mode":"…","student_id":"SV001","course_id":"TH301"}` → 1 sự kiện `student.enrolled` | ② ③ |
+| **Hủy** (viền) | thêm `"type":"dropped"` → 1 sự kiện `student.dropped` | chỉ ③ |
+| **Gửi 12 lượt** (②) / **Gửi 6 lượt** (③) | `{"mode":"…","n":12}` → 12 / 6 sự kiện đăng ký liên tiếp | ② ③ |
+| **Gửi tin lỗi** (viền nét đứt) | `{"mode":"…","bad_only":true}` → 1 thư sai định dạng | ② ③ |
 
-Gửi xong, khung hiện "Academic đã nhận sự kiện … (HTTP 202). Xem khung “Vừa xảy ra” bên dưới". `202 Accepted` nghĩa là Academic đã **lưu** đăng ký; việc gửi lên RabbitMQ diễn ra ngay sau, không bắt trình duyệt chờ. Trang công khai giới hạn 30 lần gửi mỗi phút và tối đa 50 sự kiện mỗi lần.
+Gửi xong, dưới khung hiện "Đã gửi 1 tin (mã ev-…)." – HTTP `202 Accepted` nghĩa là Academic đã **lưu** đăng ký; việc gửi lên RabbitMQ diễn ra ngay sau, không bắt trình duyệt chờ. Trang công khai giới hạn 30 lần gửi mỗi phút và tối đa 50 sự kiện mỗi lần.
 
-### 3.4. Trang ② Thử demo: sơ đồ luồng (bên phải)
+### 3.5. Sơ đồ luồng (bên phải)
 
 | Thành phần | Nghĩa |
 |---|---|
 | Ba nhãn cột **1 · Bên gửi**, **2 · RabbitMQ (trung gian)**, **3 · Bên nhận**; khung **nét đứt** bao cột giữa | Phần trong khung nét đứt nằm **bên trong RabbitMQ** (hàng đợi, exchange, hộp lỗi); hai bên là các ứng dụng |
 | Ô **Academic** ("bên gửi") | Số sự kiện đã gửi; khi RabbitMQ ngừng: "outbox: N chờ gửi bù" và viền đậm |
-| Ô **finance.work** "hàng đợi" (i) / lục giác **academic.events** "bộ phân phối" (ii) | Hàng đợi chung / phòng phân loại (exchange) |
-| Ô hàng đợi có hàng ô nhỏ | Ô **đen đặc** = thư đang chờ (Ready); ô **xám viền đen** = thư đang xử lý, chưa báo xong (Unacked). Dòng dưới: "chờ · đang xử lý · kết nối" đọc từ RabbitMQ mỗi giây |
-| Nhãn nhỏ trên hàng đợi (ii) | Đăng ký (binding) đọc từ RabbitMQ: `student.*`, `#`, `student.enrolled` |
-| Ô **Worker W1–W3** / **Finance, Notification, Analytics, Game** ("bên nhận") | Số đã xử lý. "đang làm" (viền đậm) = đang giữ thư; "dừng giữa chừng" (viền nét đứt) = thư nó giữ đã được worker khác xử lý, tức nó chết trước khi ack; "đang tắt" (viền nét đứt) = không có kết nối |
-| Ô **academic.dead-letter** | Hộp lỗi: số thư hỏng đang chờ kiểm tra |
-| **Hình chạy** | Một dòng nhật ký thật: **●** đăng ký, **○** hủy, **■** được giao lại, **✕** bị từ chối. Chú giải ngay dưới sơ đồ |
+| Ô **finance.work** "hàng đợi" (②) / lục giác **academic.events** "bộ phân phối" (③) | Hàng đợi chung / phòng phân loại (exchange) |
+| Dãy ô nhỏ trong hàng đợi | Ô **đen đặc** = tin đang chờ trong hàng đợi, chưa ai lấy (Ready); ô **viền** = tin đã giao cho bên nhận, chưa báo xong (Unacked). Dòng dưới: "chờ · đang xử lý · kết nối" đọc từ RabbitMQ |
+| Nhãn nhỏ trên hàng đợi (③) | Đăng ký (binding) đọc từ RabbitMQ: `student.*`, `#`, `student.enrolled` |
+| Ô **Worker W1–W3** / **Finance, Notification, Analytics, Game** ("bên nhận") | Số đã xử lý. "đang làm" (viền đậm) = đang giữ thư; "dừng giữa chừng" = thư nó giữ đã được worker khác xử lý, tức nó chết trước khi ack; "đang tắt" (viền nét đứt) = không có kết nối |
+| Ô **academic.dead-letter** | Hộp lỗi · đang giữ: N – số tin bị từ chối đang nằm trong hộp. Nội dung xem ở trang ④ → tab Hộp lỗi |
+| **Hình chạy** | Một dòng nhật ký thật: **●** đăng ký, **○** hủy, **■** được giao lại, **✕** bị từ chối. Chú thích ngay dưới sơ đồ, kèm ô "tin xếp hàng chờ" / "tin đang được xử lý" |
 
 **Hình chạy theo đường nào** (hàm `pathFor` trong `FlowDiagram.tsx`, hình vẽ ở `PacketShape`):
 
 | Dòng nhật ký | Đường | Hình |
 |---|---|---|
-| Academic `published` | Academic → queue (i) / exchange (ii) | ● hoặc ○; ✕ nếu là thư lỗi |
-| `received` của một worker / subscriber | queue/exchange → ứng dụng đó (ii: đi qua queue riêng) | như trên; **■** nếu `redelivered` |
+| Academic `published` | Academic → queue (②) / exchange (③) | ● hoặc ○; ✕ nếu là thư lỗi |
+| `received` của một worker / subscriber | queue/exchange → ứng dụng đó (③: đi qua queue riêng) | như trên; **■** nếu `redelivered` |
 | `rejected` / `dead-lettered` | queue → hộp lỗi | ✕ |
 
-Vì vậy khi bấm **Hủy** ở (ii): 1 hình ○ từ Academic tới exchange; chỉ Finance, Notification, Analytics ghi `received` → chỉ 3 hình ○ chạy ra. Game không ghi gì → không có hình nào tới Game.
+Vì vậy khi bấm **Hủy** ở ③: 1 hình ○ từ Academic tới exchange; chỉ Finance, Notification, Analytics ghi `received` → chỉ 3 hình ○ chạy ra. Game không ghi gì → không có hình nào tới Game.
 
-### 3.5. Trang ② Thử demo: khung "Vừa xảy ra" – các bước của lần gửi gần nhất
+**Vì sao ô hàng đợi hiện chậm hơn hình chạy 1–2 giây?** Hình chạy theo nhật ký (đẩy tức thì qua SSE). Số trong hàng đợi lấy từ trang quản trị RabbitMQ (Management API): RabbitMQ lấy mẫu mỗi 1 giây (đã chỉnh trong `rabbitmq/demo.conf`; mặc định 5 giây thì hàng đợi rút hết trước khi trang kịp hiện) và Dashboard hỏi mỗi giây một lần.
 
-Ngay dưới sơ đồ. Kể lại **lần gửi gần nhất** của kịch bản đang chọn thành các bước, mỗi bước một câu:
+**Vì sao trên VPS mỗi worker mất 2 giây một tin?** Worker chạy `-delay 2s` (giả lập thời gian lập hóa đơn): 3 worker xử lý khoảng 1,5 tin/giây, nên "Gửi 12 lượt" thấy 9 tin xếp hàng. Bấm từng tin một thì luôn có worker rảnh nên tin không phải chờ – đúng như thực tế: hàng đợi chỉ dài ra khi tin tới nhanh hơn bên nhận xử lý kịp.
+
+### 3.6. Khung "Vừa xảy ra" – các bước của lần gửi gần nhất
+
+Ngay dưới sơ đồ. Kể lại **lần gửi gần nhất** của trang đang xem thành các bước, mỗi bước một câu:
 
 1. Academic lưu sự kiện vào CSDL của nó (bảng outbox) và trả lời ngay.
 2. Academic gửi lên RabbitMQ, RabbitMQ xác nhận đã nhận – hoặc, nếu RabbitMQ ngừng: "RabbitMQ không trả lời: N thông điệp còn trong outbox của Academic, sẽ được gửi khi RabbitMQ chạy lại".
-3. (i) "RabbitMQ chia thông điệp cho các worker, mỗi thông điệp một worker: W1 xử lý 4, W2 xử lý 4, W3 xử lý 4"; nếu có: "Thông điệp #006 được giao lại: W1 dừng khi chưa ack, RabbitMQ chuyển cho W3", "nhận lại nhưng thấy hóa đơn đã lập → không lập trùng".
-   (ii) Danh sách từng hệ thống: "đã xử lý bản sao (binding …)" / "không nhận, vì chỉ đăng ký student.enrolled" / "đang tắt, N bản sao đang chờ trong …" / "bật sau lần gửi này nên không có bản sao".
+3. (②) Có tin phải xếp hàng không: "9 tin phải xếp hàng trong finance.work (lâu nhất X giây) vì lúc đó cả 3 worker đều bận…" hoặc "tin không phải xếp hàng" kèm lý do. Rồi: "RabbitMQ chia thông điệp cho các worker, mỗi thông điệp một worker: W1 xử lý 4, W2 xử lý 4, W3 xử lý 4"; nếu có: "Thông điệp #006 được giao lại: W1 dừng khi chưa ack, RabbitMQ chuyển cho W3", "nhận lại nhưng thấy hóa đơn đã lập → không lập trùng".
+   (③) Danh sách từng hệ thống: "đã xử lý bản sao (binding …)" / "không nhận, vì chỉ đăng ký student.enrolled" / "đang tắt, N bản sao đang chờ trong …" / "bật sau lần gửi này nên không có bản sao".
 4. Thông điệp lỗi (nếu có): bị ai từ chối, vào hộp lỗi.
 5. Dòng **Kết quả** in đậm khi mọi bước xong, ghi số cụ thể, ví dụ "Kết quả: 12/12 sự kiện đã xử lý, không sự kiện nào bị xử lý hai lần".
 
@@ -228,45 +243,27 @@ Dấu đầu mỗi bước: **✓** tròn đen = xong; **…** viền nét đứ
 
 Code: `components/Narration.tsx`. Mọi câu đều **suy ra từ nhật ký** (tìm lần gửi gần nhất, gom các dòng của lần gửi đó, dùng `subscribers()` / `expects()` trong `lib/derive.ts` – cùng quy tắc với `cmd/verify` – để biết hệ thống nào lẽ ra phải nhận). Không có câu nào viết sẵn kết quả: tắt Notification thì câu tự đổi thành "đang tắt".
 
-### 3.6. Trang ③ Ứng dụng nhận (`/ung-dung`): dải 7 chỉ số
-
-Rê chuột vào từng chỉ số để xem giải thích. Chỉ số **cần chú ý** (có giao lại, bên nhận tắt, có thư chờ gửi bù) được tô nền xám và gạch dưới.
-
-| Chỉ số | Nghĩa | Lấy từ |
-|---|---|---|
-| đã gửi | Số `published` của Academic | nhật ký (tức thời) |
-| đã xử lý xong / bản sao đã xử lý | Số `processed` | nhật ký |
-| chờ trong hàng đợi (Ready) | Tổng thư chờ trong các queue của kịch bản | RabbitMQ (chậm ~1 giây) |
-| đang xử lý dở (Unacked) | Tổng thư đã giao mà chưa báo xong | RabbitMQ |
-| được giao lại | Số `received` có `redelivered` | nhật ký |
-| trùng bị chặn (i) / bên nhận đang bật (ii) | Số `duplicate` / số queue `*.events` có consumer | nhật ký / RabbitMQ |
-| chờ gửi bù (outbox) | Thư Academic đã nhận mà chưa gửi được lên RabbitMQ | Academic |
-
-**Vì sao "chờ" / "đang xử lý" chậm hơn hình chạy khoảng 1 giây?** Hình chạy theo nhật ký (đẩy tức thì qua SSE); số trong hàng đợi do Dashboard hỏi RabbitMQ mỗi giây một lần.
-
-### 3.7. Trang ③ Ứng dụng nhận: Cần quan sát · Thử tình huống lỗi
-
-Hai cột ở cuối trang Ứng dụng nhận. "Cần quan sát" là 3 điều thầy nên thấy ở kịch bản đang chọn. "Thử tình huống lỗi" là các ô bấm mở ra, mỗi ô ghi cách tái hiện một sự cố và **lệnh** chạy trên VPS / trên máy (ví dụ `pm2 sendSignal SIGKILL thht27-W1`).
-
-### 3.8. Trang ③ Ứng dụng nhận: dữ liệu từng hệ thống
+### 3.7. Dữ liệu bên nhận (dưới sơ đồ)
 
 Mỗi ứng dụng dựng lại dữ liệu từ nhật ký **của chính nó** – giống thực tế, mỗi hệ thống có CSDL riêng, không đọc của nhau.
 
 | Ứng dụng | Hiển thị |
 |---|---|
-| **Finance** | Số hóa đơn, tổng phải thu, trùng bị chặn / đã hủy; bảng hóa đơn: số hóa đơn, sinh viên · học phần, số tiền (450.000 đ/tín chỉ), **Lập bởi** (worker nào, kịch bản i), trạng thái **Chờ thanh toán** / **Giao lại** / **Đã hủy** |
-| **Notification** (ii) | Hộp thư: mỗi thư báo đăng ký / hủy thành công; khi tắt hiện băng "Đang tắt – N thông báo chờ trong notification.events" |
-| **Analytics** (ii) | Số đang đăng ký, lượt hủy, tổng học phí; thanh ngang số lượt theo từng học phần. Analytics đăng ký `#` nên nhận mọi loại sự kiện |
-| **Game** (ii) | Bản đồ trường: nhân vật của sinh viên đi tới tòa nhà của học phần vừa đăng ký |
+| **Phòng tài chính** (Finance) | Số hóa đơn, tổng phải thu, trùng bị chặn (②) / đã hủy (③); bảng hóa đơn: số hóa đơn, sinh viên · học phần, số tiền (450.000 đ/tín chỉ), **Worker** (worker nào lập, trang ②), trạng thái **Chờ thanh toán** / **Giao lại** / **Đã hủy** |
+| **Thông báo** (Notification, ③) | Hộp thư: mỗi thư báo đăng ký / hủy thành công; khi tắt hiện băng "Đang tắt – N thông báo chờ trong notification.events" |
+| **Thống kê** (Analytics, ③) | Số đang đăng ký, lượt hủy, tổng học phí; thanh ngang số lượt theo từng học phần. Analytics đăng ký `#` nên nhận mọi loại sự kiện |
+| **Game** (③) | Hệ thống nhóm thêm sau, chỉ nhận `student.enrolled`: mỗi tin Game nhận hiện thành một nhân vật trước tòa nhà của học phần; bấm Hủy thì Game không nhận, nhân vật vẫn còn |
 
-### 3.9. Trang ④ Bằng chứng (`/bang-chung`, 3 tab)
+### 3.8. Trang ④ Bằng chứng (`/bang-chung`)
+
+Dùng **sau khi** đã gửi tin ở trang ② hoặc ③. Chọn **Cách chuyển tin** (Message Queue / Publish/Subscribe – phải khớp trang vừa gửi; địa chỉ có `#i` / `#ii`), rồi chọn một trong 4 tab:
 
 | Tab | Nội dung |
 |---|---|
-| **đối chiếu** (i) | Mỗi worker một làn, mỗi ô là một sự kiện của **lần gửi gần nhất**. Ô **nền xám** = xử lý xong; ô **viền đậm** = đang xử lý; ô **gạch ngang** = worker chết trước khi ack, cùng số đó hiện ở làn khác với dấu ↻ = được giao lại; ô **viền nét đứt** = trùng, bị chặn; ô **nền đen** = sai hợp đồng → hộp lỗi. Chữ **ĐẠT** khi mỗi sự kiện xong đúng một lần |
-| **đối chiếu** (ii) | Lưới sự kiện × subscriber: `✓` đã xử lý; `…` đã nhận, đang xử lý; `✗` trên nền đen = lẽ ra phải nhận mà chưa có (subscriber đang tắt); `–` không đăng ký loại này (đúng thiết kế); `·` subscriber tham gia sau lần gửi; `!` nhận sự kiện mình không đăng ký (lỗi định tuyến – không bao giờ được xuất hiện) |
-| **topology** | Bảng binding của `academic.events` đọc từ RabbitMQ × loại sự kiện: queue nào nhận loại nào, bao nhiêu consumer |
-| **nhật ký** | 80 dòng nhật ký mới nhất, mới nhất ở trên (Đức sẽ thêm ô lọc – mục 8) |
+| **Kiểm tra yêu cầu** | Mỗi yêu cầu của đề một dòng; mã T1, T2… trùng bảng kiểm thử trong báo cáo (mục 5.2). Kết luận: ✓ nền đen **ĐẠT**; ✗ viền dày **CHƯA ĐẠT**; … nét đứt **đang chạy**; ○ xám **chưa thử** (dòng ghi luôn cách thử). Message Queue: T1 mỗi tin một worker; T1 các worker cùng chia việc; T2 worker chết → tin giao lại, không xử lý hai lần; T3 tin lỗi vào hộp lỗi. Publish/Subscribe: T4 mỗi hệ thống một bản sao; T10 chỉ nhận loại mình đăng ký; T3. T1, T4 xét **lần gửi gần nhất**; T2, T3, T10 xét **mọi tin còn trong nhật ký** (thử lỗi xong gửi thêm vẫn còn bằng chứng). Bên dưới là **chi tiết từng tin**: ② mỗi worker một hàng – ô nền xám = xong, viền đậm = đang xử lý, gạch ngang = worker chết trước khi ack (cùng số hiện ở hàng khác với ↻), viền nét đứt = trùng bị chặn, nền đen = sai hợp đồng; ③ lưới tin × hệ thống – `✓` đã xử lý, `…` đang xử lý, `✗` chưa nhận (hệ thống đang tắt), `–` không đăng ký loại này, `·` bật sau lần gửi, `!` nhận tin không đăng ký (lỗi định tuyến – không bao giờ được xuất hiện) |
+| **Cấu hình RabbitMQ** | Đọc thẳng từ broker. ②: `finance.work` – gửi thẳng theo tên queue, **3 bên đọc** (W1–W3, prefetch 1), tin lỗi chuyển sang `academic.dlx`; `academic.dead-letter` – 0 bên đọc. ③: các queue `*.events` với binding × loại tin, **1 bên đọc** mỗi queue. Hay bị hỏi: "sao Finance ở đây 1 mà trang ② là 3?" – hai queue khác nhau: `finance.work` (3 worker cùng đọc) và `finance.events` (một chương trình `finance-sub`) |
+| **Hộp lỗi** | Các tin đang nằm trong `academic.dead-letter`: lúc vào hộp, mã tin, **queue đã từ chối** (header `x-death`), **lý do** (bên nhận ghi vào nhật ký, vd "thiếu student_id; credits phải lớn hơn 0"), nội dung tin giữ nguyên. Dashboard đọc qua Management API với `ack_requeue_true` – đọc rồi trả lại, tin vẫn còn trong hộp. Hộp lỗi dùng chung cho cả hai cách chuyển tin; số trên tab là số tin đang giữ |
+| **Nhật ký** | 80 dòng mới nhất của cách chuyển tin đang chọn, mới nhất ở trên; cột trạng thái có tên gốc (`processed`…) và nghĩa tiếng Việt bên dưới (Đức sẽ thêm ô lọc – mục 8) |
 
 ---
 
@@ -276,12 +273,12 @@ Mỗi ứng dụng dựng lại dữ liệu từ nhật ký **của chính nó**
 
 | Khái niệm | Dùng để | Ví dụ |
 |---|---|---|
-| `"use client"` | File chạy ở trình duyệt (có state, sự kiện bấm) | đầu `components/DemoView.tsx` |
+| `"use client"` | File chạy ở trình duyệt (có state, sự kiện bấm) | đầu `components/ScenarioView.tsx` |
 | `Link`, `usePathname` | Chuyển trang không tải lại; biết đang ở trang nào để tô đậm | `components/SiteHeader.tsx` |
-| `useState` | Giữ một giá trị thay đổi theo thao tác | kịch bản đang chọn, tab phụ lục |
+| `useState` | Giữ một giá trị thay đổi theo thao tác | tab đang chọn ở trang Bằng chứng; gợi ý "Bấm Đăng ký" đã ẩn chưa |
 | `useEffect` | Chạy việc phụ sau khi vẽ: mở kết nối, đọc `localStorage` | mở `EventSource` |
 | `useReducer` | Gom nhiều kiểu cập nhật state về một hàm | `useEventStream` xử lý `snapshot`/`records`/`queues`/`reset` |
-| `useMemo` | Tính lại chỉ khi đầu vào đổi | chỉ số `kpis(...)` |
+| `useMemo` | Tính lại chỉ khi đầu vào đổi | `queueMap` – tra số liệu hàng đợi theo tên |
 | Props | Dữ liệu cha truyền cho con | `<EventFeed records={records} />` |
 
 ### 4.2. Thứ tự đọc
@@ -290,28 +287,28 @@ Mỗi ứng dụng dựng lại dữ liệu từ nhật ký **của chính nó**
 |---|---|---|---|
 | 1 | `lib/types.ts` | Kiểu dữ liệu: `EvRecord` (một dòng nhật ký), `QueueInfo`, `BindingInfo` | đọc hết |
 | 2 | `lib/useEventStream.ts` | Mở SSE, nhận 4 loại sự kiện, gom bản ghi mới **80 ms một lần** rồi mới cập nhật giao diện (đỡ giật khi 12 sự kiện tới dồn dập), tự mở lại kết nối sau 3 giây nếu server đóng | đọc kỹ |
-| 3 | `app/*/page.tsx` → `components/Home.tsx`, `DemoView.tsx`, `AppsView.tsx`, `EvidenceView.tsx` | Mỗi trang một file `page.tsx` rất ngắn, gọi một "View". Mỗi View mở SSE (`useEventStream`) và ghép các khối của trang đó | đọc kỹ `DemoView.tsx` |
-| 3b | `components/SiteHeader.tsx`, `ScenarioTabs.tsx`, `Ticker.tsx`; `lib/scenarios.ts`, `lib/useScenario.ts` | Thanh đầu trang và 4 trang; tab kịch bản; dải chỉ số; nội dung "Cần quan sát", "Thử tình huống lỗi"; nhớ kịch bản qua các trang | hiểu ý |
+| 3 | `app/*/page.tsx` → `components/Home.tsx`, `ScenarioView.tsx`, `EvidenceView.tsx` | Mỗi trang một file `page.tsx` rất ngắn, gọi một "View": trang ② và ③ cùng gọi `ScenarioView` với `scenario="work"` / `"pubsub"`. Mỗi View mở SSE (`useEventStream`) và ghép các khối của trang đó | đọc kỹ `ScenarioView.tsx` |
+| 3b | `components/SiteHeader.tsx`, `StatusBanner.tsx`; `lib/scenarios.ts`, `lib/useScenario.ts` | Thanh đầu trang và 4 trang; khung ⚠; chữ của từng trang và "Thử tình huống lỗi"; cách chuyển tin đang chọn ở trang Bằng chứng | hiểu ý |
 | 4 | `components/RegistrationPortal.tsx` | Khung Academic: hàm `send` gọi `fetch(API + "/api/send", {method: "POST", body: ...})` | đọc kỹ |
 | 5 | `components/FlowDiagram.tsx` | Sơ đồ SVG; `pathFor` quyết định hình chạy đường nào, `PacketShape` vẽ hình ●○■✕; `QueueBox` vẽ ô chờ / đang xử lý | đọc phần `pathFor`, `PacketShape` |
 | 5b | `components/Narration.tsx` | Khung “Vừa xảy ra”: tìm lần gửi gần nhất, gom nhật ký của lần đó, tạo từng câu | đọc kỹ (hay bị hỏi) |
-| 6 | `lib/derive.ts`, `lib/topic.ts` | Tính toán từ nhật ký: `kpis` (dải chỉ số), `latestRun` (lần gửi gần nhất), `expects` (subscriber có **phải** nhận sự kiện không – dùng quy tắc `*`/`#` trong `topic.ts`) | hiểu ý |
+| 6 | `lib/derive.ts`, `lib/topic.ts`, `lib/checks.ts` | Tính toán từ nhật ký: `latestRun` (lần gửi gần nhất), `expects` (subscriber có **phải** nhận sự kiện không – dùng quy tắc `*`/`#` trong `topic.ts`); `checks.ts` tạo các dòng tab Kiểm tra yêu cầu | hiểu ý |
 | 7 | `components/apps.tsx`, `CampusMap.tsx` | Finance, Notification, Analytics, Game | lướt |
-| 8 | `components/WorkBoard.tsx`, `PubSubBoard.tsx`, `Topology.tsx`, `EventFeed.tsx` | Ba tab phụ lục | lướt; `EventFeed` đọc kỹ vì sẽ sửa |
-| 9 | `components/Panel.tsx`, `app/globals.css` | Khung chung; toàn bộ giao diện: bảng màu đen trắng ở đầu file, phần “hình thay màu” và kiểu của hướng dẫn / “Vừa xảy ra” ở cuối file | lướt |
+| 8 | `components/CheckList.tsx`, `WorkBoard.tsx`, `PubSubBoard.tsx`, `Topology.tsx`, `DeadLetterBox.tsx`, `EventFeed.tsx` | Bốn tab trang Bằng chứng | lướt; `EventFeed` đọc kỹ vì sẽ sửa |
+| 9 | `components/Panel.tsx`, `app/globals.css` | Khung chung; toàn bộ giao diện: bảng màu đen trắng ở đầu file, phần “hình thay màu” và các khối mới ở cuối file | lướt |
 | 10 | `app/api/*/route.ts` | Chỉ dùng khi web chạy cùng máy Dashboard: chuyển tiếp `/api/*` | lướt |
 
 ### 4.3. Một dòng nhật ký đi qua code thế nào
 
 ```
 Dashboard gửi SSE "record" ──► useEventStream: pending.push(r); sau 80 ms dispatch({type:"records"})
-   ──► records (mảng tất cả dòng) đổi ──► Dashboard vẽ lại:
-   (trang Thử demo)
+   ──► records (mảng tất cả dòng) đổi ──► vẽ lại:
+   (trang ② ③ – ScenarioView)
          ├─ FlowDiagram: pathFor(r) → thêm một hình chạy theo đường đó
          ├─ Narration: liệt kê các bước của lần gửi gần nhất
-         ├─ kpis(records) → dải chỉ số
-         ├─ FinanceApp / NotificationApp… lọc dòng của chính ứng dụng đó
-         └─ WorkBoard / PubSubBoard / EventFeed
+         └─ FinanceApp / NotificationApp… lọc dòng của chính ứng dụng đó
+   (trang ④ – EvidenceView)
+         └─ CheckList (lib/checks.ts) / WorkBoard / PubSubBoard / EventFeed
 ```
 
 ---
@@ -364,21 +361,21 @@ Vercel chỉ cho **chủ repo** import repo thuộc tài khoản cá nhân, nên
 
 Theo [kich-ban-demo.md](../kich-ban-demo.md). Đức cầm chuột; Đăng và Hùng giải thích.
 
-**10 phút trước:** mở trang, tab (i), bấm **trình chiếu**, rồi F11 (toàn màn hình).
+**10 phút trước:** mở trang, bấm **trình chiếu**, rồi F11 (toàn màn hình).
 
 | Bước | Đức làm | Chỉ vào đâu |
 |---|---|---|
-| 0 | Trang **① Giới thiệu**: chỉ hai cặp hình | Vì sao cần RabbitMQ; hai cách chuyển thông điệp. Bấm **Thử demo** |
-| 1 | Trang **② Thử demo**, tab (i), bấm **Gửi 12 lượt** | Hình ● từ Academic vào `finance.work`, mỗi hình chỉ tới một worker; “đang xử lý dở” không quá 3; khung “Vừa xảy ra”: W1, W2, W3 mỗi worker làm bao nhiêu |
-| 2 | Bấm trang **③ Ứng dụng nhận** → bảng Finance | Cột "Lập bởi"; dải chỉ số |
-| 3 | Bấm **Gửi 12 lượt** lần nữa; Đăng tắt đột ngột W1 | Hình ■; chỉ số "được giao lại" tăng; ô W1 "dừng giữa chừng"; “Vừa xảy ra” ghi thư nào được giao lại cho ai |
-| 4 | Trang **④ Bằng chứng → đối chiếu** | Ô gạch ở làn W1, ↻ ở làn khác, chữ ĐẠT |
-| 5 | Tab (ii), bấm **Gửi 6 lượt** | Mỗi sự kiện tách thành 4 hình; nhãn đăng ký (binding) trên từng hàng đợi |
-| 6 | Chọn SV001, bấm **Hủy** ở TH301 | 3 hình ○, không hình nào tới Game; “Vừa xảy ra”: “Game – không nhận, chỉ đăng ký student.enrolled” |
-| 7 | Trang **④ Bằng chứng → topology** | `game.events` chỉ có `student.enrolled` |
-| 8 | Đăng tắt Notification; Đức bấm **Gửi 6 lượt** | Ô Notification "đang tắt", số "chờ" của `notification.events` tăng, "bên nhận đang bật" 3/4; “Vừa xảy ra”: “đang tắt, 6 bản sao đang chờ trong notification.events” |
-| 9 | Bấm **Gửi thông điệp lỗi** | Dấu ✕ xuống `academic.dead-letter` (hộp lỗi) |
-| 10 | Đăng dừng RabbitMQ; Đức bấm **Đăng ký** 2–3 lần | Khung ⚠ ở đầu trang; "chờ gửi bù (outbox)" tăng; Đăng bật lại → về 0 |
+| 0 | Trang **① Giới thiệu**: chỉ hai cặp hình | Vì sao cần RabbitMQ; hai cách chuyển thông điệp. Bấm **Thử demo** (sang trang ②) |
+| 1 | Trang **② Message Queue**, bấm **Gửi 12 lượt** | Hình ● vào `finance.work`; **9 ô đặc** (tin xếp hàng) + **3 ô viền** (đang xử lý – không quá 3 vì prefetch 1); mỗi hình chỉ tới một worker; “Vừa xảy ra”: bao nhiêu tin phải xếp hàng, mỗi worker làm bao nhiêu |
+| 2 | Kéo xuống bảng hóa đơn | Cột "Worker" |
+| 3 | Bấm **Gửi 12 lượt** lần nữa; Đăng tắt đột ngột W1 | Hình ■; ô W1 "dừng giữa chừng"; “Vừa xảy ra” ghi thư nào được giao lại cho ai; hóa đơn đó ghi "Giao lại" |
+| 4 | Trang **④ Bằng chứng** (Message Queue) → **Kiểm tra yêu cầu** | T1, T2 ĐẠT; ô gạch ở hàng W1, ↻ ở hàng khác |
+| 5 | Trang **③ Publish/Subscribe**, bấm **Gửi 6 lượt** | Mỗi sự kiện tách thành 4 hình; nhãn đăng ký (binding) trên từng hàng đợi |
+| 6 | Chọn SV001, bấm **Hủy** ở TH301 | 3 hình ○, không hình nào tới Game; “Vừa xảy ra”: “Game – không nhận, vì chỉ đăng ký student.enrolled” |
+| 7 | Trang **④ Bằng chứng** (Publish/Subscribe) → **Cấu hình RabbitMQ** | `game.events` chỉ có `student.enrolled`; tab Kiểm tra yêu cầu: T10 ĐẠT |
+| 8 | Về trang ③; Đăng tắt Notification; Đức bấm **Gửi 6 lượt** | Ô Notification "đang tắt", `notification.events` có 6 ô đặc, kết nối 0; “Vừa xảy ra”: “đang tắt, 6 bản sao đang chờ trong notification.events” |
+| 9 | Bấm **Gửi tin lỗi** | 4 dấu ✕ xuống `academic.dead-letter` (mỗi hệ thống từ chối bản của mình); trang ④ → **Hộp lỗi**: nội dung tin, queue đã từ chối, lý do |
+| 10 | Đăng dừng RabbitMQ; Đức bấm **Đăng ký** 2–3 lần | Khung ⚠ ở đầu trang; ô Academic "outbox: N chờ gửi bù"; Đăng bật lại → về 0 |
 
 Nếu trang báo "mất kết nối": tải lại trang (F5). Không thấy hình chạy: tab bị ẩn quá lâu – tải lại.
 
@@ -394,13 +391,16 @@ Nếu trang báo "mất kết nối": tải lại trang (F5). Không thấy hìn
 
 ### Việc 2 – Lọc nhật ký theo event ID hoặc tiến trình (khoảng 1–2 giờ)
 
-**Mục tiêu:** trang **④ Bằng chứng → nhật ký** có thêm ô nhập; gõ `ev-dfdf` thì chỉ còn dòng của lần gửi đó, gõ `W2` thì chỉ còn dòng của worker W2.
+**Mục tiêu:** trang **④ Bằng chứng → tab Nhật ký** có thêm ô nhập; gõ `ev-dfdf` thì chỉ còn dòng của lần gửi đó, gõ `W2` thì chỉ còn dòng của worker W2.
 
 **Hiện tại** (`components/EventFeed.tsx`):
 
 ```tsx
-export function EventFeed({ records }: { records: EvRecord[] }) {
-  const recent = records.slice(-80).reverse();   // 80 dòng cuối, mới nhất lên đầu
+export function EventFeed({ records, scenario }: { records: EvRecord[]; scenario: Scenario }) {
+  const recent = records
+    .filter((r) => r.scenario === scenario)   // chỉ dòng của cách chuyển tin đang chọn
+    .slice(-80)                               // 80 dòng cuối
+    .reverse();                               // mới nhất lên đầu
   ...
 ```
 
@@ -410,25 +410,25 @@ export function EventFeed({ records }: { records: EvRecord[] }) {
 2. Trong component: `const [q, setQ] = useState("");`.
 3. Lọc **trước** khi cắt 80 dòng – nếu cắt trước, gõ ID của một lần gửi cũ sẽ không ra gì vì dòng đó không nằm trong 80 dòng cuối:
    - chuẩn hóa: `const k = q.trim().toLowerCase();`
-   - giữ dòng `r` nếu `k` rỗng, hoặc một trong `r.event_id`, `r.service`, `r.instance` (chuyển chữ thường) chứa `k`. Lưu ý `event_id` có thể không có (dòng `subscribed`) – dùng `(r.event_id ?? "")`.
+   - trong `.filter(...)` sẵn có: giữ dòng `r` nếu đúng cách chuyển tin **và** (`k` rỗng, hoặc một trong `r.event_id`, `r.service`, `r.instance` (chuyển chữ thường) chứa `k`). Lưu ý `event_id` có thể không có (dòng `subscribed`) – dùng `(r.event_id ?? "")`.
    - rồi mới `.slice(-80).reverse()`.
-4. Thêm ô nhập trong `<header>`, dùng lại kiểu có sẵn:
+4. Thêm ô nhập ở đầu `<div className="ev">`, dùng lại kiểu của ô chọn sinh viên (class `select`):
 
    ```tsx
-   <label className="field">
+   <label className="feed-filter">
      <span>Lọc theo event ID hoặc tiến trình</span>
-     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="vd ev-dfdf, W2, game" />
+     <input className="select" value={q} onChange={(e) => setQ(e.target.value)} placeholder="vd ev-dfdf, W2, game" />
    </label>
    ```
 
-5. CSS hiện chỉ định kiểu cho `.field select`. Trong `app/globals.css`, sửa bộ chọn `.field select {` thành `.field select, .field input {` để ô nhập có cùng kiểu.
+5. Thêm vào cuối `app/globals.css`: `.feed-filter { display: grid; gap: 4px; max-width: 360px; font-size: 14px; }`.
 6. Khi lọc mà không còn dòng nào, hiện "Không có dòng nào khớp …" thay vì "Chưa có bản ghi nào".
 
 **Kiểm tra (đều phải đúng):**
 
 - Gõ `ev-` + 4 ký tự của một lần gửi → chỉ còn các dòng của lần gửi đó.
 - Gõ `W2` hoặc `w2` → chỉ dòng của worker W2.
-- Gõ `game` → chỉ dòng của Game.
+- Chọn Publish/Subscribe, gõ `game` → chỉ dòng của Game.
 - Xóa ô → như cũ.
 - `npm run typecheck` và `npm run build` không lỗi; xem cả bản điện thoại (thu hẹp cửa sổ trình duyệt).
 
@@ -451,6 +451,9 @@ export function EventFeed({ records }: { records: EvRecord[] }) {
 9. Bấm "Gửi 12 lượt" xong, nhìn đâu để biết mỗi sự kiện chỉ được xử lý một lần?
 10. Kể lại câu chuyện mục 1 trong 1 phút.
 11. Khung “Vừa xảy ra” lấy nội dung ở đâu? Có câu nào viết sẵn kết quả không? Vì sao trang chỉ dùng đen trắng?
+12. Bấm Đăng ký từng học phần thì hàng đợi không có ô đặc nào, sao "Gửi 12 lượt" lại có 9?
+13. Tin nào vào hộp lỗi? Xem nội dung tin trong hộp lỗi ở đâu?
+14. Tab Cấu hình RabbitMQ ở Publish/Subscribe ghi Finance có 1 bên đọc, mà trang Message Queue có 3 worker – sai à?
 
 ---
 
@@ -460,10 +463,13 @@ export function EventFeed({ records }: { records: EvRecord[] }) {
 2. Không. Mỗi hình ứng với một dòng nhật ký thật (`published`, `received`, `rejected`…) mà ứng dụng ghi khi nó thực sự gửi/nhận. Số trong hàng đợi lấy từ RabbitMQ.
 3. Dữ liệu chỉ cần đi một chiều server → trình duyệt; lệnh gửi đã có POST. SSE là HTTP thường, qua nginx dễ, trình duyệt tự kết nối lại.
 4. Thư hủy mang nhãn `student.dropped`. Exchange chỉ chép thư vào hộp có binding khớp nhãn: `student.*` và `#` khớp, `student.enrolled` thì không. Hộp của Game không nhận được thư → Game không ghi `received` → không có hình.
-5. Ready = thư đang chờ trong hộp, chưa giao cho ai. Unacked = đã giao cho một worker, worker chưa báo xong. Hình chạy theo nhật ký (đẩy tức thì); số trong hàng đợi do Dashboard hỏi RabbitMQ mỗi giây.
+5. Ready = thư đang chờ trong hộp, chưa giao cho ai (ô đặc). Unacked = đã giao cho một worker, worker chưa báo xong (ô viền). Hình chạy theo nhật ký (đẩy tức thì); số trong hàng đợi lấy từ trang quản trị RabbitMQ – RabbitMQ lấy mẫu mỗi 1 giây (`rabbitmq/demo.conf`) và Dashboard hỏi mỗi giây, nên chậm 1–2 giây.
 6. Gọi `https://thht27.dangpham.id.vn/api/*` (Dashboard trên VPS). Trang Vercel ở domain khác, trình duyệt chặn đọc dữ liệu khác domain nếu server không trả header CORS cho phép.
 7. Biến `NEXT_PUBLIC_*` được Next.js thay thẳng vào code JavaScript **lúc build**. Đổi biến mà không build lại thì code cũ vẫn chứa giá trị cũ.
 8. (i): một hộp thư chung, ba người cùng lấy thư, mỗi thư một người – để chia việc. (ii): phòng phân loại chép thư vào hộp riêng của từng người đã đăng ký nhãn đó – mỗi người một bản sao.
-9. Khung "Vừa xảy ra" ở trang Thử demo ghi "Kết quả: 12/12 sự kiện đã xử lý…". Chắc chắn hơn: trang **④ Bằng chứng → đối chiếu** – mỗi ô một sự kiện, chữ ĐẠT khi mỗi sự kiện xong đúng một lần. Cột "Lập bởi" ở bảng Finance cho biết worker nào.
+9. Nhanh: dòng "Kết quả: 12/12 sự kiện đã xử lý…" của khung "Vừa xảy ra". Chắc chắn hơn: trang **④ Bằng chứng → Kiểm tra yêu cầu**, dòng T1 "Mỗi tin chỉ một worker xử lý" ĐẠT 12/12; ngay dưới là chi tiết từng tin theo worker. Cột "Worker" ở bảng hóa đơn cho biết worker nào lập.
 10. Xem mục 1.1 và 1.3: Academic phát sự kiện qua RabbitMQ thay vì gọi từng hệ thống; (i) chia việc cho nhiều worker; (ii) phát bản sao theo đăng ký; thêm Game không sửa Academic; sự cố thì thư được giao lại, giữ hộ, hoặc vào dead-letter.
 11. Từ nhật ký thật, giống sơ đồ: `Narration.tsx` tìm lần gửi gần nhất, gom các dòng nhật ký của lần đó rồi tạo câu – ví dụ đếm mỗi worker `processed` bao nhiêu, dòng `received` nào có `redelivered`, và dùng `expects()` (cùng quy tắc với `cmd/verify`) để biết hệ thống nào lẽ ra phải nhận. Không có câu viết sẵn: tắt Notification thì câu tự đổi thành “đang tắt, N bản sao đang chờ…”. Đen trắng để dễ đọc với mọi người (kể cả khi in, khi máy chiếu kém, người khó phân biệt màu); nghĩa của trạng thái nằm ở hình (● ○ ■ ✕) và chữ, không phụ thuộc màu.
+12. Mỗi worker cần 2 giây một tin (VPS chạy `-delay 2s`), 3 worker xử lý khoảng 1,5 tin/giây. Bấm từng tin một thì luôn có worker rảnh nên RabbitMQ giao ngay, tin không phải chờ. Gửi 12 tin một lúc thì 3 tin đi ngay vào 3 worker (ô viền), 9 tin còn lại phải chờ (ô đặc), rồi worker nào xong trước lấy tin kế tiếp. Hàng đợi chỉ dài ra khi tin tới nhanh hơn bên nhận xử lý kịp – chính là lúc hàng đợi có ích.
+13. Tin sai hợp đồng (nút **Gửi tin lỗi**: thiếu `student_id`, `course_id`, `credits = -1`): bên nhận `nack(requeue=false)`, RabbitMQ chuyển qua exchange `academic.dlx` vào `academic.dead-letter`; ở Publish/Subscribe là 4 bản vì mỗi hệ thống từ chối bản sao của mình. Ngoài ra tin xử lý lỗi hai lần liên tiếp (lần đầu trả lại queue, lần giao lại vẫn lỗi). Xem nội dung: trang **④ Bằng chứng → tab Hộp lỗi** (Dashboard đọc qua Management API rồi trả lại, tin vẫn còn); hoặc trang quản trị RabbitMQ → `academic.dead-letter` → Get messages, chọn "Nack message requeue true". Header `x-death` cho biết queue nào từ chối, lý do, mấy lần.
+14. Không sai, đó là hai queue khác nhau. Message Queue: một queue chung `finance.work`, 3 worker cùng đọc để chia việc. Publish/Subscribe: Finance chỉ là một trong 4 hệ thống nhận bản sao, đọc queue riêng `finance.events` bằng một chương trình (`finance-sub`). Muốn Finance ở Pub/Sub chia việc thì chạy thêm `finance-sub` cùng đọc `finance.events` – kết hợp cả hai cách.

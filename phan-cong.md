@@ -50,7 +50,7 @@ Tài liệu học riêng: [hoc-tap/](hoc-tap/) – `dang.pdf`, `duc.pdf`, `hung.
 
 **Không cần hiểu sâu Go.** Cần nói được: trình duyệt **không** nối RabbitMQ; web lấy dữ liệu từ Dashboard API qua SSE; mỗi "gói tin" trên sơ đồ là một dòng nhật ký thật; số Ready/Unacked lấy từ trang quản trị RabbitMQ.
 
-**Khi bảo vệ:** điều khiển trang web trong lúc trình diễn (bấm Đăng ký, Hủy, Gửi 12 lượt, mở trang Bằng chứng → topology), giải thích từng phần trên màn hình.
+**Khi bảo vệ:** điều khiển trang web trong lúc trình diễn (bấm Đăng ký, Hủy, Gửi 12 lượt, mở trang Bằng chứng → Cấu hình RabbitMQ, Hộp lỗi), giải thích từng phần trên màn hình.
 
 **Việc còn lại:**
 

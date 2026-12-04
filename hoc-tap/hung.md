@@ -363,7 +363,7 @@ Theo [kich-ban-demo.md](../kich-ban-demo.md):
 - **Chuẩn bị:** mở sẵn `docs/evidence/summary.txt` và trang quản trị RabbitMQ.
 - **Mở đầu (1,5 phút):** đề yêu cầu gì; vì sao dùng broker (mục 2.1); hai kịch bản (mục 2.3).
 - **Kịch bản (ii) (3 phút, Đức thao tác):** giải thích mỗi sự kiện tách thành 4 bản sao; chỉ nhãn binding; khi Đức bấm Hủy thì giải thích vì sao không tới Game (mục 2.4); khi Notification tắt thì giải thích queue giữ hộ.
-- **Thư sai định dạng:** mở trang quản trị → `academic.dead-letter` → *Get messages* → header `x-death`.
+- **Thư sai định dạng:** trang Bằng chứng → tab **Hộp lỗi** (nội dung tin, queue đã từ chối, lý do); muốn chứng minh tận gốc thì mở trang quản trị → `academic.dead-letter` → *Get messages* → header `x-death`.
 - **Kết (1 phút):** mở `summary.txt`: 14/14 đạt với RabbitMQ thật, chạy lại bằng `scripts/e2e.sh`; nêu hạn chế: một broker, SQLite một máy, dead-letter xử lý thủ công.
 
 Khi thầy hỏi "chứng minh ở đâu": dùng bảng mục 3.1 để mở đúng file.
