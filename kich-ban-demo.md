@@ -13,7 +13,7 @@ Tên demo: Phạm Hải Đăng (SV001), Nguyễn Việt Hùng (SV002), Phạm Mi
 | Thời gian | Người và thao tác | Lời giải thích, bằng chứng cần chỉ |
 |---|---|---|
 | 0–1 phút | Hùng mở Giới thiệu | “Khi đăng ký học phần, nhiều phần mềm cần biết. Nhóm dùng RabbitMQ; hai kịch bản giải hai nhu cầu khác nhau.” |
-| 1–3 phút | Đức mở Message Queue, bấm Gửi 12 lượt | Đăng chỉ một queue và W1/W2/W3. Một sự kiện giao cho một worker; tổng 12 sự kiện, mỗi event đúng một hóa đơn. Không cần phân bố đúng 4–4–4. |
+| 1–3 phút | Đức mở Message Queue, bấm Gửi 12 lượt | Bộ đếm sơ đồ cộng dồn; kết quả bên dưới theo lần gửi. Đăng chỉ một queue và W1/W2/W3. Một sự kiện giao cho một worker; tổng 12 sự kiện, mỗi event đúng một hóa đơn. Không cần phân bố đúng 4–4–4. |
 | 3–4 phút | Đức tạm dừng để đọc; mở một event ID và bấm Lưu bằng chứng | Hùng phân biệt tiếp nhận, confirm, xử lý; chỉ đối chiếu CSDL và log. Nhận diện kết quả bằng số tin và giờ gửi; run ID nằm trong Chi tiết đối chiếu. |
 | 4–6 phút | Đức mở Pub/Sub, chọn SV001, đăng ký TH301 | Hùng chỉ cùng event ID ở các subscriber; mỗi ứng dụng có queue riêng. Finance Pub/Sub là hoạt động từ log. |
 | 6–7 phút | Đức bấm Hủy TH301 | Ba ứng dụng gốc nhận, Audit không nhận vì binding `student.enrolled`. Analytics là biến động của lần thử. |
@@ -21,7 +21,7 @@ Tên demo: Phạm Hải Đăng (SV001), Nguyễn Việt Hùng (SV002), Phạm Mi
 | 9–10 phút | Hùng mở T5 hoặc T2; Đức chỉ nơi xem trên web | Subscriber tắt có queue giữ hộ; worker chết trước ack có giao lại. Dùng minh chứng đã chạy nếu không cần gây lỗi trực tiếp. |
 | 10–12 phút | Hùng đối chiếu yêu cầu; ba người trả lời | Hai mô hình, ID/log, theo đăng ký, thêm subscriber đều có bằng chứng. Nói giới hạn của demo và phần mỗi người nắm. |
 
-Nếu thời gian ngắn: giữ các bước hai kịch bản, event ID, theo binding và thêm subscriber. Đây là trọng tâm đề. Để lỗi nâng cao/outbox thành phần hỏi thêm.
+Nếu thời gian ngắn: giữ hai kịch bản, event ID, theo binding, thêm subscriber và ít nhất một ca lỗi/ngoại lệ (yêu cầu chung). Có thể chọn nút Gửi tin lỗi, chỉ lý do thiếu dữ liệu và nhãn ca thử trong Hộp lỗi. Các lỗi nâng cao/outbox để hỏi thêm.
 
 ## 3. Chuẩn bị đúng phép thử thêm subscriber
 

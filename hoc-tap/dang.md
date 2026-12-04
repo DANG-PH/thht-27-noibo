@@ -1,6 +1,6 @@
 # Sổ tay học và bảo vệ của Phạm Hải Đăng
 
-**Phần riêng:** Backend, độ tin cậy và vận hành. **Phần chung:** hiểu bài toán và cả hai luồng trước khi đọc code.
+**Lộ trình:** mục 1–5 hiểu hệ thống → mục 6–8 phần riêng → mục 9–10 tự kiểm tra.
 
 ## 1. Bắt đầu từ bài toán của nhóm
 
@@ -22,16 +22,16 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 | Finance, Notification, Analytics có queue riêng | Trang Pub/Sub và tab Cấu hình RabbitMQ |
 | Subscriber nhận theo đăng ký | Binding và thử sự kiện hủy |
 | Thêm subscriber không sửa publisher | Audit tự tạo queue/binding; commit chỉ thêm subscriber |
+| Ít nhất một lỗi/ngoại lệ (yêu cầu chung) | Gửi tin lỗi, xem bị từ chối và lý do trong Hộp lỗi |
 
-**Phạm vi:** bài về tích hợp, không phải cổng đăng ký môn hoàn chỉnh. Tên ba thành viên nhóm, mã SV001–SV003 và giao dịch dùng để demo; chưa có đăng nhập/thanh toán.
+**Phạm vi:** mô hình tích hợp với tên nhóm và mã demo SV001–SV003. Giao dịch là giả lập; chưa có đăng nhập/thanh toán.
 
-**Thứ tự học:** mục 1–5: cả nhóm; mục 6–8: phần riêng; mục 9–10: vấn đáp.
 
 ## 2. Một lượt đăng ký thực sự đi qua đâu?
 
 ![Luồng toàn hệ thống: trình duyệt đến Academic, RabbitMQ và bên nhận](images/01-toan-canh.svg)
 
-Đọc các số trên hình theo thứ tự. **Dashboard không phải broker**; nó là API phục vụ trang demo và thu bằng chứng.
+Đọc các số theo thứ tự. **Dashboard không phải broker**; nó phục vụ web và thu bằng chứng. Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
 
 1. Chọn **Phạm Hải Đăng**, bấm đăng ký TH301. Trình duyệt gửi HTTP đến Dashboard; Dashboard chuyển yêu cầu cho Academic.
 2. Academic tạo sự kiện, ví dụ `ev-demo-001`, rồi lưu đăng ký và sự kiện chờ gửi trong cùng một transaction. Phần lưu tin chờ này gọi là **outbox**.
@@ -91,7 +91,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 ### Đọc theo thứ tự: gửi → đường đi → kết quả → bằng chứng
 
 - **Phòng đào tạo:** nơi chủ động tạo lần gửi. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
-- **Sơ đồ:** đường đi và số tin. Queue lấy số liệu toàn hệ thống; kết quả xử lý lọc theo lần gửi đang chọn.
+- **Sơ đồ:** đường đi và số tin. Bộ đếm gửi/xử lý cộng dồn từ toàn bộ nhật ký; số chờ/đang xử lý là hiện tại. Khung kết quả và bảng bên dưới chỉ tính lần gửi đang chọn.
 - **Kết quả xử lý:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
 - **Bằng chứng:** Kiểm tra yêu cầu → Cấu hình RabbitMQ → Hộp lỗi → Nhật ký. Chọn event ID và lọc log khi cần giải thích một tin.
 
@@ -113,7 +113,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Có nút **Tạm dừng để đọc** và **Lưu bằng chứng**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Ô **Kết quả đang xem** chọn theo số tin và giờ gửi. Mã lần gửi chỉ hiện trong **Chi tiết đối chiếu** và file JSON. “Hoàn tất” là kết quả xử lý một lô; “Đạt” từng yêu cầu xem ở Bằng chứng, tách khỏi phần thử lỗi bổ sung.
+Có nút **Tạm dừng để đọc** và **Lưu bằng chứng**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Ô **Kết quả lần gửi** chọn theo số tin và giờ gửi. Mã lần gửi chỉ hiện trong **Chi tiết đối chiếu** và file JSON. “Hoàn tất” là kết quả xử lý một lô; “Đạt” từng yêu cầu xem ở Bằng chứng. Theo hướng dẫn chung, bắt buộc kiểm thử ít nhất một lỗi/ngoại lệ; có thể dùng nút Gửi tin lỗi.
 
 ## 6. Vai trò của Đăng trong hệ thống
 
@@ -205,7 +205,7 @@ Trên VPS, kiểm tra `pm2 ls` và `docker ps`; log dự án đọc bằng `pm2 
 
 **7. RabbitMQ có tự bảo đảm nghiệp vụ chỉ chạy một lần không?** Không. Tin có thể giao lại khi chưa ack. Finance dùng idempotency để một event không tạo thêm hóa đơn.
 
-**8. Điều gì là bắt buộc, điều gì mở rộng?** Hai kịch bản, ID/log, nhận theo đăng ký, thêm subscriber là trọng tâm đề. Outbox, DLQ, reconnect, API/FE và nhiều ca lỗi giúp trình bày độ tin cậy; không thay thế phần trọng tâm.
+**8. Điều gì là bắt buộc, điều gì mở rộng?** Chủ đề 07 yêu cầu hai kịch bản, ID/log, nhận theo đăng ký và thêm subscriber. Hướng dẫn chung còn bắt buộc ít nhất một lỗi/ngoại lệ. Outbox, reconnect và thêm nhiều ca lỗi giúp giải thích độ tin cậy.
 
 ### Tập nói bằng một ví dụ, không đọc định nghĩa
 

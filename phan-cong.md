@@ -25,7 +25,7 @@ Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](h
 - Hai kịch bản độc lập, ba worker và ba subscriber gốc.
 - Enrollment Audit thay Game, nhận đăng ký mới; thêm subscriber không sửa publisher.
 - Kết quả giữ theo run ID; manifest từ Academic; số hóa đơn thật từ Finance; tạm dừng, xuất JSON, lọc log.
-- 13 ca FE hồi quy, TypeScript/build; Go test/vet; 14/14 ca tích hợp RabbitMQ thật ngày 04/12/2026.
+- 14 ca FE hồi quy, TypeScript/build; Go test/vet; 14/14 ca tích hợp RabbitMQ thật ngày 04/12/2026.
 - Demo chính trên VPS. CI kiểm tra build/test; deploy tự động còn thiếu secrets, lần cập nhật này dùng SSH đã có. Vercel là phương án tùy chọn, không phải việc bắt buộc để hoàn thành bài.
 
 ## 4. Còn cần nhóm tự chuẩn bị
