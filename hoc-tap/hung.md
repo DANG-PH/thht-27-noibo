@@ -94,7 +94,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 - **Phòng đào tạo:** nơi chủ động tạo lần gửi. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
 - **Sơ đồ:** đường đi và số tin. Bộ đếm gửi/xử lý cộng dồn từ toàn bộ nhật ký; số chờ/đang xử lý là hiện tại. Khung kết quả và bảng bên dưới chỉ tính lần gửi đang chọn.
 - **Kết quả xử lý:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
-- **Kiểm thử:** một nút Chạy toàn bộ 14 ca; mở từng ca để xem cách thử, kết quả mong đợi và nhật ký. Tab Kết quả lần gửi/Cấu hình RabbitMQ/Hộp lỗi/Nhật ký dùng truy sâu dữ liệu demo.
+- **Kiểm thử:** mở từng ca để bấm **Chạy lại ca này**, hoặc Chạy toàn bộ 14 ca; đọc cách thử, kết quả mong đợi và nhật ký. Tab Kết quả lần gửi/Cấu hình RabbitMQ/Hộp lỗi/Nhật ký dùng truy sâu dữ liệu demo.
 
 | Từ trên màn hình | Hiểu đơn giản |
 |---|---|
@@ -114,7 +114,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-**Hai việc ở trang 4:** mở **Bộ kiểm thử → Chạy toàn bộ 14 ca** để chạy T3/T6 và các tình huống khác. Mở **Kết quả lần gửi** để chọn lịch sử demo theo loại tin/giờ, truy Event ID rồi đọc Nhật ký. “Hoàn tất” nói về lô; “Đạt” cần bằng chứng theo yêu cầu.
+**Hai việc ở trang 4:** mở **Bộ kiểm thử** để chạy cả bộ hoặc chạy riêng một ca. Mỗi ca giữ kết quả gần nhất và nhật ký theo đúng lần chạy. Mở **Kết quả lần gửi** để chọn lịch sử demo theo loại tin/giờ, truy Event ID rồi đọc Nhật ký. “Hoàn tất” nói về lô; “Đạt” cần bằng chứng theo yêu cầu.
 
 **Hai môi trường:** lab có broker, DB, log và hộp lỗi riêng. Tin lỗi T3 của lab xem ở **nhật ký T3**, không tìm trong tab Hộp lỗi của demo. Số tổng trên sơ đồ demo không tăng do bộ lab chạy. Nút **Hiệu ứng** chỉ tắt chuyển động, số liệu vẫn cập nhật.
 

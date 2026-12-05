@@ -37,3 +37,5 @@ Thêm queue mới không nhận lịch sử trước lúc queue/binding tồn t�
 - Lỗi xảy ra ngoài dự tính: dừng gây lỗi, khôi phục tiến trình dự án, dùng minh chứng sẵn để giải thích. Không restart tất cả dịch vụ VPS.
 
 Bản ngày 04/12/2026 đạt 14/14 ca E2E với RabbitMQ thật. Log 30/11 còn tên Game là lịch sử, giữ nguyên. Điền MSSV thật trước khi nộp; không lấy SV001–SV003 làm MSSV.
+
+Khi thầy hỏi một tình huống cụ thể, mở đúng ca → **Chạy lại ca này**. T6 tự chuẩn bị ba subscriber trước khi tạo Audit mới; không cần sửa/dừng publisher. Đọc kết quả 1/1 và thời điểm của ca vừa chạy; các ca khác giữ minh chứng trước đó, không gọi đó là một bộ 14 ca vừa chạy lại.

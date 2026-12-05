@@ -37,3 +37,12 @@ Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](h
 - [ ] Kiểm tra demo trước buổi bảo vệ; lưu ảnh và nhật ký của lần diễn tập mới.
 
 Không chạy script reset/E2E vào dữ liệu production đang dùng. Phải có môi trường thử riêng cho những ca dừng broker, xóa queue hoặc CSDL.
+
+
+## 5. Sản phẩm tối thiểu của từng vai trò
+
+- **Đức:** tự nghiệm thu luồng bốn trang, nút chạy từng ca/cả bộ, kết quả theo run/job, Event ID/log và mobile; ghi lại lỗi phát hiện cùng cách sửa/kiểm tra lại.
+- **Hùng:** hoàn thiện ma trận yêu cầu–ca thử–minh chứng, tự chạy và giải thích T1/T4/T6/T10 cùng ít nhất một lỗi; phân biệt lỗi hệ thống với lỗi harness, ghi nhận kết quả và giới hạn vào báo cáo.
+- **Đăng:** backend và cơ chế tin cậy, môi trường lab/triển khai, rà cùng hai bạn các điểm nối API–UI–kiểm chứng.
+
+Backend có khối lượng kỹ thuật lớn hơn; không tự gán ba tỷ lệ đóng góp bằng nhau. Đánh giá phần còn lại theo sản phẩm, việc tự thực hành và khả năng giải thích. Không thêm chức năng chỉ để chia đều số đầu việc. Bảng phân công không thay bằng chứng đóng góp thực tế của mỗi người.
