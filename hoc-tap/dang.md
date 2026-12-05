@@ -22,7 +22,7 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 | Finance, Notification, Analytics có queue riêng | Trang Pub/Sub và tab Cấu hình RabbitMQ |
 | Subscriber nhận theo đăng ký | Binding và thử sự kiện hủy |
 | Thêm subscriber không sửa publisher | Audit tự tạo queue/binding; commit chỉ thêm subscriber |
-| Ít nhất một lỗi/ngoại lệ (yêu cầu chung) | Gửi tin lỗi, xem bị từ chối và lý do trong Hộp lỗi |
+| Ít nhất một lỗi/ngoại lệ (yêu cầu chung) | Trang Kiểm thử → chạy bộ 14 ca → đọc T3 và log hộp lỗi |
 
 **Phạm vi:** mô hình tích hợp với tên nhóm và mã demo SV001–SV003. Giao dịch là giả lập; chưa có đăng nhập/thanh toán.
 
@@ -93,7 +93,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 - **Phòng đào tạo:** nơi chủ động tạo lần gửi. Nút gửi lô giúp thấy rõ chia tải/bản sao; chọn một sinh viên khi cần theo dõi một event.
 - **Sơ đồ:** đường đi và số tin. Bộ đếm gửi/xử lý cộng dồn từ toàn bộ nhật ký; số chờ/đang xử lý là hiện tại. Khung kết quả và bảng bên dưới chỉ tính lần gửi đang chọn.
 - **Kết quả xử lý:** xem riêng tiếp nhận, publisher confirm và xử lý. Kịch bản work cần đối chiếu số hóa đơn thật.
-- **Bằng chứng:** Kiểm tra yêu cầu → Cấu hình RabbitMQ → Hộp lỗi → Nhật ký. Chọn event ID và lọc log khi cần giải thích một tin.
+- **Kiểm thử:** một nút Chạy toàn bộ 14 ca; mở từng ca để xem cách thử, kết quả mong đợi và nhật ký. Tab Kết quả lần gửi/Cấu hình RabbitMQ/Hộp lỗi/Nhật ký dùng truy sâu dữ liệu demo.
 
 | Từ trên màn hình | Hiểu đơn giản |
 |---|---|
@@ -113,7 +113,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muốn xem lại, mở **Bằng chứng → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. Mục hướng dẫn T3/T6 ở Bằng chứng chỉ nơi thử: T3 trên web, T6 trên môi trường riêng. Cần ít nhất một ca lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
+Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muốn xem lại, mở **Kiểm thử → Kết quả lần gửi → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. T3 và T6 cùng chạy tại **Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca**; máy chủ tự tạo môi trường riêng, không dừng demo. Mở ca để đọc bước thử và log, không cần tìm nút lỗi ở hai trang demo. Cần ít nhất một ca lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
 
 ## 6. Vai trò của Đăng trong hệ thống
 

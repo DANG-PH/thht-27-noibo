@@ -17,15 +17,15 @@ Tên demo: Phạm Hải Đăng (SV001), Nguyễn Việt Hùng (SV002), Phạm Mi
 | 3–4 phút | Đức mở Bằng chứng, chọn lần gửi và truy một Event ID | Hùng phân biệt tiếp nhận, confirm, xử lý; chỉ đối chiếu CSDL và log. Chọn theo loại tin và giờ gửi; đối chiếu cùng Event ID ở các dòng nhật ký. |
 | 4–6 phút | Đức mở Pub/Sub → Thử đăng ký / hủy một học phần; chọn SV001, đăng ký TH301 | Hùng chỉ cùng event ID ở các subscriber; mỗi ứng dụng có queue riêng. Finance Pub/Sub là hoạt động từ log. |
 | 6–7 phút | Đức bấm Hủy TH301 | Ba ứng dụng gốc nhận, Audit không nhận vì binding `student.enrolled`. Analytics là biến động của lần thử. |
-| 7–9 phút | Đăng trình diễn thêm Audit trên môi trường demo riêng | Queue mới tự bind vào exchange; gửi sự kiện mới; mở commit chỉ thêm subscriber và T6. Không sửa/restart Academic để thêm bên nhận. |
+| 7–9 phút | Đăng mở ca T6 trong bộ kiểm thử lab | Queue mới tự bind vào exchange; gửi sự kiện mới; mở commit chỉ thêm subscriber và T6. Không sửa/restart Academic để thêm bên nhận. |
 | 9–10 phút | Hùng mở T5 hoặc T2; Đức chỉ nơi xem trên web | Subscriber tắt có queue giữ hộ; worker chết trước ack có giao lại. Dùng minh chứng đã chạy nếu không cần gây lỗi trực tiếp. |
 | 10–12 phút | Hùng đối chiếu yêu cầu; ba người trả lời | Hai mô hình, ID/log, theo đăng ký, thêm subscriber đều có bằng chứng. Nói giới hạn của demo và phần mỗi người nắm. |
 
-Nếu thời gian ngắn: giữ hai kịch bản, event ID, theo binding, thêm subscriber và ít nhất một ca lỗi/ngoại lệ (yêu cầu chung). Mở Bằng chứng → hướng dẫn T3/T6 → Mở phép thử T3, rồi bấm Gửi tin lỗi; chỉ lý do thiếu dữ liệu trong Hộp lỗi. Các lỗi nâng cao/outbox để hỏi thêm.
+Nếu thời gian ngắn: giữ hai kịch bản, event ID, theo binding, thêm subscriber và ít nhất một ca lỗi/ngoại lệ (yêu cầu chung). Mở Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca; có thể khởi động ngay đầu buổi rồi quay lại xem T1/T4/T6/T3. Mở ca để chỉ thao tác, expected result và log thật. Không tìm nút lỗi ở trang 2/3. Các lỗi nâng cao/outbox để hỏi thêm.
 
 ## 3. Chuẩn bị đúng phép thử thêm subscriber
 
-Ở môi trường riêng, có thể chạy `scripts/start-all.sh --core-only` trước. Nếu queue Audit đã tồn tại, dùng tên mới: `bin/audit-sub -queue audit.demo.<ma-duy-nhat>`. Không xóa queue dùng chung để làm đẹp kết quả. Mở code/commit `90720a8` và minh chứng T6 nếu thầy hỏi publisher có thay đổi không.
+Để thử lại bằng tay ngoài bộ tự động: ở môi trường riêng, có thể chạy `scripts/start-all.sh --core-only` trước. Nếu queue Audit đã tồn tại, dùng tên mới: `bin/audit-sub -queue audit.demo.<ma-duy-nhat>`. Không xóa queue dùng chung để làm đẹp kết quả. Mở code/commit `90720a8` và minh chứng T6 nếu thầy hỏi publisher có thay đổi không.
 
 Thêm queue mới không nhận lịch sử trước lúc queue/binding tồn tại. Bật lại một queue cũ là phép thử nhận bù, không phải thêm subscription mới.
 
