@@ -21,7 +21,7 @@ Tên demo: Phạm Hải Đăng (SV001), Nguyễn Việt Hùng (SV002), Phạm Mi
 | 9–10 phút | Hùng mở T5 hoặc T2; Đức chỉ nơi xem trên web | Subscriber tắt có queue giữ hộ; worker chết trước ack có giao lại. Dùng minh chứng đã chạy nếu không cần gây lỗi trực tiếp. |
 | 10–12 phút | Hùng đối chiếu yêu cầu; ba người trả lời | Hai mô hình, ID/log, theo đăng ký, thêm subscriber đều có bằng chứng. Nói giới hạn của demo và phần mỗi người nắm. |
 
-Nếu thời gian ngắn: giữ hai kịch bản, event ID, theo binding, thêm subscriber và ít nhất một ca lỗi/ngoại lệ (yêu cầu chung). Có thể chọn nút Gửi tin lỗi, chỉ lý do thiếu dữ liệu và nhãn ca thử trong Hộp lỗi. Các lỗi nâng cao/outbox để hỏi thêm.
+Nếu thời gian ngắn: giữ hai kịch bản, event ID, theo binding, thêm subscriber và ít nhất một ca lỗi/ngoại lệ (yêu cầu chung). Mở Bằng chứng → hướng dẫn T3/T6 → Mở phép thử T3, rồi bấm Gửi tin lỗi; chỉ lý do thiếu dữ liệu trong Hộp lỗi. Các lỗi nâng cao/outbox để hỏi thêm.
 
 ## 3. Chuẩn bị đúng phép thử thêm subscriber
 
