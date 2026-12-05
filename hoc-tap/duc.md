@@ -113,7 +113,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Có nút **Tạm dừng để đọc** và **Lưu bằng chứng**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Ô **Kết quả lần gửi** chọn theo số tin và giờ gửi. Mã lần gửi chỉ hiện trong **Chi tiết đối chiếu** và file JSON. “Hoàn tất” là kết quả xử lý một lô; “Đạt” từng yêu cầu xem ở Bằng chứng. Theo hướng dẫn chung, bắt buộc kiểm thử ít nhất một lỗi/ngoại lệ; có thể dùng nút Gửi tin lỗi.
+Muốn xem lại, mở **Bằng chứng → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. Cần thử ít nhất một lỗi/ngoại lệ, có thể dùng Gửi tin lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
 
 ## 6. Vai trò của Đức trong hệ thống
 
@@ -161,7 +161,7 @@ SSE cập nhật diễn biến gần thời gian thực. API `/api/runs` trả t
 
 ### Ba quyết định UX cần giải thích
 
-**Ưu tiên việc chính:** nút gửi lô hiện ngay để dễ demo; thử tin lỗi nằm trong phần mở thêm. **Ghi rõ nguồn:** số queue toàn hệ thống khác kết quả theo run. **Đọc được khi đứng thuyết trình:** có chế độ trình chiếu, tạm dừng, nhãn chữ và hình thay vì chỉ dựa vào màu.
+**Ưu tiên việc chính:** nút gửi lô hiện ngay để dễ demo; thử tin lỗi nằm trong phần mở thêm. **Ghi rõ nguồn:** số queue toàn hệ thống khác kết quả theo run. **Đọc được khi đứng thuyết trình:** có nút Chữ lớn, bật/tắt Hiệu ứng, nhãn chữ và hình thay vì chỉ dựa vào màu.
 
 ## 8. Đức tự thực hành theo ba buổi
 
@@ -186,9 +186,9 @@ Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. 
 
 ### Buổi 3 — nghiệm thu như người chấm
 
-1. Desktop: gửi lô → đợi xử lý → đối chiếu hóa đơn → tải JSON.
+1. Desktop: gửi lô → đợi xử lý → đối chiếu hóa đơn → mở Bằng chứng.
 2. Pub/Sub: gửi đăng ký → cả bốn; gửi hủy → chỉ ba ứng dụng gốc.
-3. Tạm dừng, đọc event ID; tiếp tục thấy trạng thái mới nhất.
+3. Chọn lịch sử ở Bằng chứng; truy cùng event ID từ gửi tới nhận.
 4. Dùng bàn phím chuyển tab bằng mũi tên/Home/End; lọc log.
 5. Điện thoại: thao tác được; sơ đồ cuộn bên trong; trang không tràn ngang.
 
@@ -222,7 +222,7 @@ Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. 
 2. **Vì sao dùng SSE?** Chủ yếu cần server đẩy cập nhật một chiều; lệnh gửi dùng POST riêng.
 3. **Tại sao không tự đổi sang run mới nhất?** Người khác có thể gửi tin; đổi tự động làm mất bằng chứng lần đang trình bày.
 4. **Thiếu API đối chiếu CSDL có được báo đạt không?** Work phải chờ xác minh, không lấy log thay kết luận về hóa đơn.
-5. **Tạm dừng có dừng worker không?** Không; chỉ đóng băng dữ liệu đang xem.
+5. **Tắt Hiệu ứng có dừng worker không?** Không; chỉ tắt chuyển động, số liệu vẫn cập nhật.
 6. **Bấm hủy thấy biến động −1 có sai không?** Không, nếu nhãn là biến động của lần gửi. Sẽ sai nếu gọi là tổng sinh viên đang học.
 
 ### Checklist trước khi lên trình bày

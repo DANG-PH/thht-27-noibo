@@ -15,7 +15,7 @@ Ba thành viên: **Phạm Hải Đăng, Nguyễn Việt Hùng, Phạm Minh Đứ
 | Thành viên | Phần cần nắm sâu | Sản phẩm cần chỉ được khi bảo vệ |
 |---|---|---|
 | Phạm Hải Đăng | Backend, hợp đồng sự kiện, RabbitMQ, ack/idempotency/outbox, vận hành | Luồng code; CSDL; verify; xử lý khi worker/broker lỗi |
-| Phạm Minh Đức | Frontend, HTTP/SSE, giữ run ID, phân biệt nguồn dữ liệu, điều khiển demo | Nút gửi; sơ đồ; kết quả; JSON; log filter; màn hình điện thoại |
+| Phạm Minh Đức | Frontend, HTTP/SSE, giữ run ID, phân biệt nguồn dữ liệu, điều khiển demo | Nút gửi; sơ đồ; kết quả; truy Event ID; log filter; màn hình điện thoại |
 | Nguyễn Việt Hùng | Lý thuyết, yêu cầu → test → minh chứng | Event ID; binding; 14 ca kiểm thử; giải thích vì sao đạt |
 
 Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](hoc-tap/hung.pdf). Mỗi file có đầy đủ phần chung; không cần đọc cả ba để hiểu bài toán.
@@ -24,7 +24,7 @@ Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](h
 
 - Hai kịch bản độc lập, ba worker và ba subscriber gốc.
 - Enrollment Audit thay Game, nhận đăng ký mới; thêm subscriber không sửa publisher.
-- Kết quả giữ theo run ID; manifest từ Academic; số hóa đơn thật từ Finance; tạm dừng, xuất JSON, lọc log.
+- Kết quả giữ theo run ID; manifest từ Academic; số hóa đơn thật từ Finance; chọn lịch sử theo loại tin/giờ, truy Event ID và lọc log.
 - 14 ca FE hồi quy, TypeScript/build; Go test/vet; 14/14 ca tích hợp RabbitMQ thật ngày 04/12/2026.
 - Demo chính trên VPS. CI kiểm tra build/test; deploy tự động còn thiếu secrets, lần cập nhật này dùng SSH đã có. Vercel là phương án tùy chọn, không phải việc bắt buộc để hoàn thành bài.
 
@@ -34,6 +34,6 @@ Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](h
 - [ ] Mỗi người tự kể lại luồng và chỉ được một event ID xuyên hệ thống.
 - [ ] Mỗi người đọc code/minh chứng đúng phần và chỉ nhận công việc mình đã làm, hiểu.
 - [ ] Tập demo hai lần: lần bình thường và lần có mất kết nối.
-- [ ] Kiểm tra demo trước buổi bảo vệ; lưu JSON và ảnh của lần diễn tập mới.
+- [ ] Kiểm tra demo trước buổi bảo vệ; lưu ảnh và nhật ký của lần diễn tập mới.
 
 Không chạy script reset/E2E vào dữ liệu production đang dùng. Phải có môi trường thử riêng cho những ca dừng broker, xóa queue hoặc CSDL.

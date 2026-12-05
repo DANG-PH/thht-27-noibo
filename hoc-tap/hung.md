@@ -113,7 +113,7 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Có nút **Tạm dừng để đọc** và **Lưu bằng chứng**. Tạm dừng chỉ đóng băng hiển thị; backend vẫn chạy. Ô **Kết quả lần gửi** chọn theo số tin và giờ gửi. Mã lần gửi chỉ hiện trong **Chi tiết đối chiếu** và file JSON. “Hoàn tất” là kết quả xử lý một lô; “Đạt” từng yêu cầu xem ở Bằng chứng. Theo hướng dẫn chung, bắt buộc kiểm thử ít nhất một lỗi/ngoại lệ; có thể dùng nút Gửi tin lỗi.
+Muốn xem lại, mở **Bằng chứng → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. Cần thử ít nhất một lỗi/ngoại lệ, có thể dùng Gửi tin lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
 
 ## 6. Vai trò của Hùng trong hệ thống
 
