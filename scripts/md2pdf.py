@@ -26,6 +26,8 @@ GITHUB = "https://github.com/DANG-PH/thht-27-noibo/blob/main/"
 MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"
 
 # Tài liệu học có trang bìa nhỏ ở đầu.
+STUDENT_IDS = {"dang": "B24DCCC047", "hung": "B24DCCC136", "duc": "B24DCCC070"}
+
 COVERS = {
     "hoc-tap/dang.md": "Phạm Hải Đăng · Backend và vận hành",
     "hoc-tap/duc.md": "Phạm Minh Đức · Giao diện và demo",
@@ -126,7 +128,7 @@ def build(md_path: pathlib.Path) -> pathlib.Path:
     title = COVERS.get(rel.as_posix()) or (re.search(r"^# (.+)$", text, re.M) or [None, md_path.stem])[1]
     cover = ""
     if rel.as_posix() in COVERS:
-        cover = (f'<div class="cover"><div class="k">Nhập môn Tích hợp hệ thống · Chủ đề 07 · Tài liệu học</div>'
+        cover = (f'<div class="cover"><div class="k">Nhập môn Tích hợp hệ thống · Chủ đề 07 · {STUDENT_IDS.get(md_path.stem, "")}</div>'
                  f'<div class="t">{html.escape(title)}</div>'
                  f'<div class="s">Hiểu toàn cảnh → nắm phần riêng → thực hành → vấn đáp · Demo: thht27.dangpham.id.vn</div></div>')
     page = (HEAD.format(css=CSS, title=html.escape(title)) + cover + body

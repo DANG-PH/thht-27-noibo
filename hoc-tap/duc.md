@@ -1,5 +1,6 @@
 # Sổ tay học và bảo vệ của Phạm Minh Đức
 
+
 **Lộ trình:** mục 1–5 hiểu hệ thống → mục 6–8 phần riêng → mục 9–10 tự kiểm tra.
 
 ## 1. Bắt đầu từ bài toán của nhóm
@@ -31,7 +32,7 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 
 ![Luồng toàn hệ thống: trình duyệt đến Academic, RabbitMQ và bên nhận](images/01-toan-canh.svg)
 
-Đọc các số theo thứ tự. **Dashboard không phải broker**; nó phục vụ web và thu bằng chứng. Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
+Đọc các số theo thứ tự. Academic phát tin (producer), worker/subscriber nhận tin (consumer), RabbitMQ là trung gian (broker). **Dashboard chỉ phục vụ web và thu bằng chứng.** Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
 
 1. Chọn **Phạm Hải Đăng**, bấm đăng ký TH301. Trình duyệt gửi HTTP đến Dashboard; Dashboard chuyển yêu cầu cho Academic.
 2. Academic tạo sự kiện, ví dụ `ev-demo-001`, rồi lưu đăng ký và sự kiện chờ gửi trong cùng một transaction. Phần lưu tin chờ này gọi là **outbox**.
@@ -63,7 +64,7 @@ Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại
 
 Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơn này là dữ liệu thật trong CSDL demo, không phải thanh toán thật.
 
-**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì broker bảo đảm ít nhất một lần giao, hệ thống phải chống trùng theo `event_id`. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và ràng buộc duy nhất trong CSDL, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
+**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì có thể giao lại khi chưa ack, hệ thống phải chống trùng theo `event_id`. Lưu bền trên một broker không bảo vệ được trường hợp mất toàn bộ máy/ổ đĩa. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và khóa chính `processed_events.event_id`, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
 
 > Tự kiểm tra: “Thêm W4 có làm một sự kiện tạo bốn hóa đơn không?” — Không. W4 cùng chia lượng việc của một queue; tổng số việc không tăng.
 
@@ -113,7 +114,10 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muốn xem lại, mở **Kiểm thử → Kết quả lần gửi → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. T3 và T6 cùng chạy tại **Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca**; máy chủ tự tạo môi trường riêng, không dừng demo. Mở ca để đọc bước thử và log, không cần tìm nút lỗi ở hai trang demo. Cần ít nhất một ca lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
+**Hai việc ở trang 4:** mở **Bộ kiểm thử → Chạy toàn bộ 14 ca** để chạy T3/T6 và các tình huống khác. Mở **Kết quả lần gửi** để chọn lịch sử demo theo loại tin/giờ, truy Event ID rồi đọc Nhật ký. “Hoàn tất” nói về lô; “Đạt” cần bằng chứng theo yêu cầu.
+
+**Hai môi trường:** lab có broker, DB, log và hộp lỗi riêng. Tin lỗi T3 của lab xem ở **nhật ký T3**, không tìm trong tab Hộp lỗi của demo. Số tổng trên sơ đồ demo không tăng do bộ lab chạy. Nút **Hiệu ứng** chỉ tắt chuyển động, số liệu vẫn cập nhật.
+
 
 ## 6. Vai trò của Đức trong hệ thống
 
@@ -153,15 +157,16 @@ SSE cập nhật diễn biến gần thời gian thực. API `/api/runs` trả t
 | 1 | `components/RegistrationPortal.tsx` | Body gửi gồm mode, sinh viên, học phần gì? |
 | 2 | `lib/useRunSession.ts` | Run nào đang được chọn, lưu ở đâu? |
 | 3 | `lib/useEventStream.ts` | SSE nhận record và trạng thái broker ra sao? |
-| 4 | `components/RunOutcome.tsx` | Điều kiện nào mới cho kết luận đạt? |
+| 4 | `components/RunOutcome.tsx`, `CheckList.tsx` | Hoàn tất một lô khác đạt yêu cầu thế nào? |
 | 5 | `lib/checks.ts`, `lib/topic.ts` | Subscriber nào phải nhận sự kiện? |
 | 6 | `components/FlowDiagram.tsx` | Log nào tạo đường đi và ký hiệu gì? |
 | 7 | `components/apps.tsx`, `lib/activity.ts` | Finance/Analytics biểu diễn hoạt động thế nào? |
 | 8 | `components/EventFeed.tsx` | Lọc event ID, tiến trình, trạng thái ra sao? |
+| 9 | `components/TestSuite.tsx`, `app/api/tests/route.ts` | Lấy tiến độ từ máy chủ; không tự giả lập kết quả ra sao? |
 
 ### Ba quyết định UX cần giải thích
 
-**Ưu tiên việc chính:** nút gửi lô hiện ngay để dễ demo; thử tin lỗi nằm trong phần mở thêm. **Ghi rõ nguồn:** số queue toàn hệ thống khác kết quả theo run. **Đọc được khi đứng thuyết trình:** có nút Chữ lớn, bật/tắt Hiệu ứng, nhãn chữ và hình thay vì chỉ dựa vào màu.
+**Ưu tiên việc chính:** trang 2/3 chỉ gửi nghiệp vụ, xem sơ đồ và kết quả. Thử lỗi tập trung ở Bộ kiểm thử trang 4, không rải nút ở demo. **Ghi rõ nguồn:** số queue toàn hệ thống khác kết quả theo run. **Đọc được khi đứng thuyết trình:** có nút Chữ lớn, bật/tắt Hiệu ứng, nhãn chữ và hình thay vì chỉ dựa vào màu.
 
 ## 8. Đức tự thực hành theo ba buổi
 
@@ -169,7 +174,7 @@ SSE cập nhật diễn biến gần thời gian thực. API `/api/runs` trả t
 
 Mở trang Giới thiệu, tự nói bài toán trong 30 giây. Sang Message Queue, gửi 12 lượt. Chỉ vào Academic, queue chung, ba worker và khung kết quả. Sang Pub/Sub, gửi đăng ký rồi hủy; đọc binding để giải thích Audit không nhận hủy.
 
-Sau mỗi lần gửi, ghi lại run ID. Sang trang Bằng chứng phải vẫn xem đúng lần đó. Mở Nhật ký, nhập một event ID và chọn trạng thái `processed`; giải thích vì sao `received` chưa đủ.
+Sau mỗi lần gửi, dùng link xem bằng chứng để mở **Kiểm thử → Kết quả lần gửi** đúng run. Không đọc kết quả lab thay kết quả demo. Mở Nhật ký, nhập một event ID và chọn trạng thái `processed`; giải thích vì sao `received` chưa đủ.
 
 ### Buổi 2 — chạy frontend trên máy
 
@@ -177,22 +182,22 @@ Cần Node.js ≥ 20.9. Trong repo `thht-27-fe`:
 
 ```bash
 npm ci
-NEXT_PUBLIC_API_URL=https://thht27.dangpham.id.vn npm run dev
+DASHBOARD_URL=https://thht27.dangpham.id.vn npm run dev
 ```
 
-Mở `http://localhost:3000`. Backend vẫn ở VPS; FE không cần tài khoản RabbitMQ. Nếu chạy toàn bộ backend local thì bỏ biến public URL, FE dùng proxy cùng máy.
+Mở `http://localhost:3000`. Backend vẫn ở VPS; mọi API, gồm `/api/tests`, đi qua proxy FE tới DASHBOARD_URL. Không cần tài khoản RabbitMQ trong trình duyệt. Nếu backend chạy local, dùng DASHBOARD_URL của Dashboard local và cùng dữ liệu/broker.
 
 Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. Biến `NEXT_PUBLIC_*` được gắn lúc build; sửa biến ở nơi deploy phải build lại.
 
 ### Buổi 3 — nghiệm thu như người chấm
 
-1. Desktop: gửi lô → đợi xử lý → đối chiếu hóa đơn → mở Bằng chứng.
+1. Desktop: gửi lô → đợi xử lý → đối chiếu hóa đơn → mở Kết quả lần gửi.
 2. Pub/Sub: gửi đăng ký → cả bốn; gửi hủy → chỉ ba ứng dụng gốc.
-3. Chọn lịch sử ở Bằng chứng; truy cùng event ID từ gửi tới nhận.
+3. Kiểm thử: chạy cả bộ, rời trang rồi quay lại/reload; giữ đúng trạng thái job trên máy chủ.
 4. Dùng bàn phím chuyển tab bằng mũi tên/Home/End; lọc log.
 5. Điện thoại: thao tác được; sơ đồ cuộn bên trong; trang không tràn ngang.
 
-**Triển khai hiện tại:** trang demo chính chạy trên VPS cùng backend. FE là repo riêng. Vercel là phương án deploy độc lập khi nhóm cấu hình, không phải điều kiện để demo hoạt động. Không cần chuyển quyền repo để hoàn thành bài này.
+**Hai luồng dữ liệu:** demo dùng `/api/runs` theo run; bộ lab dùng `/api/tests` theo job. Hai ID không thay nhau. Lỗi tải dữ liệu phải báo chờ/lỗi, không tự đổi thành đạt. Trang chính chạy VPS; deploy web tách khỏi broker/worker.
 
 ## 9. Cả ba người phải trả lời được
 
@@ -211,6 +216,8 @@ Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. 
 **7. RabbitMQ có tự bảo đảm nghiệp vụ chỉ chạy một lần không?** Không. Tin có thể giao lại khi chưa ack. Finance dùng idempotency để một event không tạo thêm hóa đơn.
 
 **8. Điều gì là bắt buộc, điều gì mở rộng?** Chủ đề 07 yêu cầu hai kịch bản, ID/log, nhận theo đăng ký và thêm subscriber. Hướng dẫn chung còn bắt buộc ít nhất một lỗi/ngoại lệ. Outbox, reconnect và thêm nhiều ca lỗi giúp giải thích độ tin cậy.
+
+**9. Vì sao chọn RabbitMQ?** Một broker minh họa trực tiếp cả queue chia việc và subscription nhận bản sao; có ack, routing, DLQ để quan sát. Không kết luận các công cụ khác không làm được. Khi cần replay lịch sử, xem lại lựa chọn; Redis Streams khác Redis Pub/Sub, JetStream khác NATS Core. So sánh chi tiết ở Chương 3 báo cáo.
 
 ### Tập nói bằng một ví dụ, không đọc định nghĩa
 
@@ -232,7 +239,7 @@ Kiểm tra trước khi push: `npm test`, `npm run typecheck`, `npm run build`. 
 - [ ] Phân biệt tiếp nhận, confirm và xử lý/ack.
 - [ ] Chỉ được phần mình phụ trách và giải thích vì sao cần nó.
 - [ ] Demo đăng ký, hủy, mở bằng chứng; biết quay lại luồng chính khi có lỗi.
-- [ ] Dùng minh chứng mới, kiểm tra sức khỏe demo, điền MSSV thật vào báo cáo.
+- [ ] Mở đúng minh chứng 05/12, kiểm tra sức khỏe demo và thông tin nhóm trước bảo vệ.
 
 ### Khi quên thì mở đâu?
 

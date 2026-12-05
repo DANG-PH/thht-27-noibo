@@ -1,6 +1,6 @@
 # Phân công và lộ trình học của nhóm
 
-Ba thành viên: **Phạm Hải Đăng, Nguyễn Việt Hùng, Phạm Minh Đức**. Mỗi người đều phải hiểu toàn bộ bài toán và hai kịch bản. Phần dưới phân vai để chuẩn bị và trình bày; không thay cho việc mỗi người tự thực hành.
+Ba thành viên: **Phạm Hải Đăng (B24DCCC047), Nguyễn Việt Hùng (B24DCCC136), Phạm Minh Đức (B24DCCC070)**. Mỗi người đều phải hiểu toàn bộ bài toán và hai kịch bản. Phần dưới phân vai để chuẩn bị và trình bày; không thay cho việc mỗi người tự thực hành.
 
 ## 1. Cùng học trước, chia phần sau
 
@@ -30,7 +30,7 @@ Hồ sơ học: [Đăng](hoc-tap/dang.pdf), [Đức](hoc-tap/duc.pdf), [Hùng](h
 
 ## 4. Còn cần nhóm tự chuẩn bị
 
-- [ ] Điền MSSV thật vào báo cáo. Mã SV001–SV003 chỉ là mã demo.
+- [x] Điền MSSV thật vào báo cáo theo thông tin nhóm cung cấp. Mã SV001–SV003 vẫn chỉ là mã demo.
 - [ ] Mỗi người tự kể lại luồng và chỉ được một event ID xuyên hệ thống.
 - [ ] Mỗi người đọc code/minh chứng đúng phần và chỉ nhận công việc mình đã làm, hiểu.
 - [ ] Tập demo hai lần: lần bình thường và lần có mất kết nối.

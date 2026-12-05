@@ -1,5 +1,6 @@
 # Sổ tay học và bảo vệ của Nguyễn Việt Hùng
 
+
 **Lộ trình:** mục 1–5 hiểu hệ thống → mục 6–8 phần riêng → mục 9–10 tự kiểm tra.
 
 ## 1. Bắt đầu từ bài toán của nhóm
@@ -31,7 +32,7 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 
 ![Luồng toàn hệ thống: trình duyệt đến Academic, RabbitMQ và bên nhận](images/01-toan-canh.svg)
 
-Đọc các số theo thứ tự. **Dashboard không phải broker**; nó phục vụ web và thu bằng chứng. Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
+Đọc các số theo thứ tự. Academic phát tin (producer), worker/subscriber nhận tin (consumer), RabbitMQ là trung gian (broker). **Dashboard chỉ phục vụ web và thu bằng chứng.** Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
 
 1. Chọn **Phạm Hải Đăng**, bấm đăng ký TH301. Trình duyệt gửi HTTP đến Dashboard; Dashboard chuyển yêu cầu cho Academic.
 2. Academic tạo sự kiện, ví dụ `ev-demo-001`, rồi lưu đăng ký và sự kiện chờ gửi trong cùng một transaction. Phần lưu tin chờ này gọi là **outbox**.
@@ -63,7 +64,7 @@ Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại
 
 Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơn này là dữ liệu thật trong CSDL demo, không phải thanh toán thật.
 
-**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì broker bảo đảm ít nhất một lần giao, hệ thống phải chống trùng theo `event_id`. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và ràng buộc duy nhất trong CSDL, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
+**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì có thể giao lại khi chưa ack, hệ thống phải chống trùng theo `event_id`. Lưu bền trên một broker không bảo vệ được trường hợp mất toàn bộ máy/ổ đĩa. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và khóa chính `processed_events.event_id`, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
 
 > Tự kiểm tra: “Thêm W4 có làm một sự kiện tạo bốn hóa đơn không?” — Không. W4 cùng chia lượng việc của một queue; tổng số việc không tăng.
 
@@ -113,7 +114,10 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muốn xem lại, mở **Kiểm thử → Kết quả lần gửi → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. T3 và T6 cùng chạy tại **Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca**; máy chủ tự tạo môi trường riêng, không dừng demo. Mở ca để đọc bước thử và log, không cần tìm nút lỗi ở hai trang demo. Cần ít nhất một ca lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
+**Hai việc ở trang 4:** mở **Bộ kiểm thử → Chạy toàn bộ 14 ca** để chạy T3/T6 và các tình huống khác. Mở **Kết quả lần gửi** để chọn lịch sử demo theo loại tin/giờ, truy Event ID rồi đọc Nhật ký. “Hoàn tất” nói về lô; “Đạt” cần bằng chứng theo yêu cầu.
+
+**Hai môi trường:** lab có broker, DB, log và hộp lỗi riêng. Tin lỗi T3 của lab xem ở **nhật ký T3**, không tìm trong tab Hộp lỗi của demo. Số tổng trên sơ đồ demo không tăng do bộ lab chạy. Nút **Hiệu ứng** chỉ tắt chuyển động, số liệu vẫn cập nhật.
+
 
 ## 6. Vai trò của Hùng trong hệ thống
 
@@ -135,13 +139,13 @@ Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muố
 | Độ tin cậy | T2, T3, T5, T7, T8 | Giao lại, hộp lỗi, nhận bù, lưu bền |
 | Hóa đơn không trùng, khôi phục | T11a/b, T12, T13 | CSDL, reconnect, outbox |
 
-Bản Audit ngày 04/12/2026 đạt **14/14 ca** với RabbitMQ 4.1.8 thật. Có 14 vì T11 tách T11a và T11b. Không gọi 14 ca này là “14 yêu cầu bắt buộc”; một số là bổ sung để giải thích độ tin cậy.
+Bộ lab ngày **05/12/2026 đạt 14/14 ca**, job `f6e1eb220b3f1b6a`, khoảng 230 giây. Khi chạy lại, đọc thời điểm/job mới trên web; không lấy kết quả cũ làm kết quả vừa chạy. Có 14 vì T11 tách T11a và T11b. Không gọi 14 ca này là “14 yêu cầu bắt buộc”; một số là bổ sung để giải thích độ tin cậy.
 
 **Cách nói phần việc:** “Em phụ trách kiểm thử và minh chứng. Em nối từng yêu cầu với ca thử, theo dấu event ID, đối chiếu log/CSDL và giải thích các tình huống lỗi.” Chỉ nhận nội dung đã thực hành và hiểu.
 
 ## 7. Đọc minh chứng mà không học thuộc số ngẫu nhiên
 
-Mở [thư mục minh chứng mới](https://github.com/DANG-PH/thht-27/tree/main/docs/evidence/2026-12-04-audit), đọc `README.md` rồi `summary.txt`. Mỗi ca có run ID riêng; dùng run ID/event ID trong file đó. Không trộn số của hai lần chạy.
+Mở [minh chứng 05/12](https://github.com/DANG-PH/thht-27/tree/main/docs/evidence/2026-12-05-testlab), đọc `README.md` rồi `status.json`. Mỗi ca có run ID riêng; dùng run ID/event ID trong file đó. Không trộn số của hai lần chạy.
 
 ### Ví dụ 1 — T4: bản sao tới đủ ứng dụng
 
@@ -159,7 +163,7 @@ Một queue đã tồn tại có thể giữ tin lúc subscriber tắt. Bật l�
 
 Log giải thích tiến trình đã ghi nhận bước gì. CSDL Finance chứng minh có bao nhiêu hóa đơn. Management API cho biết queue/binding/kết nối hiện tại. Ảnh màn hình giúp trình bày, nhưng không thay ba nguồn dữ liệu đó. Giao diện thiếu nguồn cần thiết phải hiển thị đang chờ xác minh.
 
-File ngay trong `docs/evidence/` từ 30/11 còn tên Game là minh chứng lịch sử. Không sửa log cũ thành Audit. Khi bảo vệ bản hiện tại, dùng thư mục **2026-12-04-audit**.
+File ngay trong `docs/evidence/` từ 30/11 còn tên Game là minh chứng lịch sử. Không sửa log cũ thành Audit. Khi bảo vệ, ưu tiên **2026-12-05-testlab**. Thư mục 04/12 là lần chạy Audit trước đó, vẫn dùng để so sánh nhưng phải nói đúng ngày.
 
 ## 8. Hùng tự thực hành theo ba buổi
 
@@ -171,17 +175,17 @@ Tự nói được: “Ba worker là chia cùng một việc; ba subscriber là 
 
 ### Buổi 2 — kiểm tra broker và nhật ký
 
-Trên trang Bằng chứng, mở Cấu hình RabbitMQ. Tìm `finance.work`, `finance.events`, `notification.events`, `analytics.events`, `audit.events`; đọc số consumer và binding. Ở Nhật ký, lọc đúng event ID, so `published` → `received` → `processed`.
+Trên trang Kiểm thử, mở Cấu hình RabbitMQ của demo. Tìm `finance.work`, `finance.events`, `notification.events`, `analytics.events`, `audit.events`; đọc số consumer và binding. Ở Nhật ký, lọc đúng event ID, so `published` → `received` → `processed`.
 
-Gửi một tin lỗi qua phần mở thêm. Sang Hộp lỗi đọc queue nào từ chối và lý do. Trong Pub/Sub có thể nhiều bản sao lỗi, vì mỗi queue có một bản; không nhầm nhiều bản sao với một worker lập trùng hóa đơn.
+Chạy bộ test rồi mở **T3 → Đọc nhật ký kiểm chứng**. Tìm rejected và x-death ghi queue từ chối; hộp lỗi lab tách khỏi demo. Trong Pub/Sub, mỗi queue có thể có một bản lỗi; không nhầm nhiều bản sao với một worker lập trùng hóa đơn.
 
 ### Buổi 3 — giải thích bộ test và tập vấn đáp
 
-Chọn T1, T4, T6, T10 trong thư mục mới. Với mỗi ca, trả lời bốn câu ở mục 6. Sau đó học T2, T5, T11a/b, T13 để giải thích độ tin cậy. Không cần học thuộc run ID hay thời gian từng dòng.
+Mở T1, T4, T6, T10 ở Bộ kiểm thử hoặc thư mục mới. Với mỗi ca, trả lời bốn câu ở mục 6. Sau đó học T2, T5, T11a/b, T13 để giải thích độ tin cậy. Không cần học thuộc run ID hay thời gian từng dòng.
 
 `make test` chạy test Go, không phải bộ tích hợp RabbitMQ. `scripts/e2e.sh` là bộ tích hợp, **xóa dữ liệu demo**; chỉ chạy trên môi trường riêng. Nếu nhờ Đăng chạy thì cùng đọc output, tự tìm event ID và giải thích kết quả.
 
-Kết quả tăng worker T9: một worker khoảng 6,2 giây, ba worker khoảng 2,4 giây ở lần chạy mới. Đây là số đo minh họa của môi trường thử, không phải cam kết mọi lần đều nhanh gấp ba.
+T9 ngày 05/12: một worker **6,3 giây**, ba worker **2,4 giây**. Khi chạy lại phải đọc số đo của job mới. Đây là số đo minh họa của môi trường thử, không phải cam kết mọi lần đều nhanh gấp ba.
 
 ## 9. Cả ba người phải trả lời được
 
@@ -200,6 +204,8 @@ Kết quả tăng worker T9: một worker khoảng 6,2 giây, ba worker khoảng
 **7. RabbitMQ có tự bảo đảm nghiệp vụ chỉ chạy một lần không?** Không. Tin có thể giao lại khi chưa ack. Finance dùng idempotency để một event không tạo thêm hóa đơn.
 
 **8. Điều gì là bắt buộc, điều gì mở rộng?** Chủ đề 07 yêu cầu hai kịch bản, ID/log, nhận theo đăng ký và thêm subscriber. Hướng dẫn chung còn bắt buộc ít nhất một lỗi/ngoại lệ. Outbox, reconnect và thêm nhiều ca lỗi giúp giải thích độ tin cậy.
+
+**9. Vì sao chọn RabbitMQ?** Một broker minh họa trực tiếp cả queue chia việc và subscription nhận bản sao; có ack, routing, DLQ để quan sát. Không kết luận các công cụ khác không làm được. Khi cần replay lịch sử, xem lại lựa chọn; Redis Streams khác Redis Pub/Sub, JetStream khác NATS Core. So sánh chi tiết ở Chương 3 báo cáo.
 
 ### Tập nói bằng một ví dụ, không đọc định nghĩa
 
@@ -221,7 +227,7 @@ Kết quả tăng worker T9: một worker khoảng 6,2 giây, ba worker khoảng
 - [ ] Phân biệt tiếp nhận, confirm và xử lý/ack.
 - [ ] Chỉ được phần mình phụ trách và giải thích vì sao cần nó.
 - [ ] Demo đăng ký, hủy, mở bằng chứng; biết quay lại luồng chính khi có lỗi.
-- [ ] Dùng minh chứng mới, kiểm tra sức khỏe demo, điền MSSV thật vào báo cáo.
+- [ ] Mở đúng minh chứng 05/12, kiểm tra sức khỏe demo và thông tin nhóm trước bảo vệ.
 
 ### Khi quên thì mở đâu?
 

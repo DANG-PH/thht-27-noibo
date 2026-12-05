@@ -1,5 +1,6 @@
 # Sổ tay học và bảo vệ của Phạm Hải Đăng
 
+
 **Lộ trình:** mục 1–5 hiểu hệ thống → mục 6–8 phần riêng → mục 9–10 tự kiểm tra.
 
 ## 1. Bắt đầu từ bài toán của nhóm
@@ -31,7 +32,7 @@ Nhóm dùng **RabbitMQ làm trung gian chuyển tin**, thay vì Academic phải 
 
 ![Luồng toàn hệ thống: trình duyệt đến Academic, RabbitMQ và bên nhận](images/01-toan-canh.svg)
 
-Đọc các số theo thứ tự. **Dashboard không phải broker**; nó phục vụ web và thu bằng chứng. Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
+Đọc các số theo thứ tự. Academic phát tin (producer), worker/subscriber nhận tin (consumer), RabbitMQ là trung gian (broker). **Dashboard chỉ phục vụ web và thu bằng chứng.** Trên web: xanh dương = gửi, hổ phách = RabbitMQ, xanh ngọc = nhận, đỏ = lỗi. Vẫn đọc theo chữ và hình, không chỉ màu.
 
 1. Chọn **Phạm Hải Đăng**, bấm đăng ký TH301. Trình duyệt gửi HTTP đến Dashboard; Dashboard chuyển yêu cầu cho Academic.
 2. Academic tạo sự kiện, ví dụ `ev-demo-001`, rồi lưu đăng ký và sự kiện chờ gửi trong cùng một transaction. Phần lưu tin chờ này gọi là **outbox**.
@@ -63,7 +64,7 @@ Bấm **Gửi 12 lượt**. Khi ba worker đang xử lý, những tin còn lại
 
 Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơn này là dữ liệu thật trong CSDL demo, không phải thanh toán thật.
 
-**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì broker bảo đảm ít nhất một lần giao, hệ thống phải chống trùng theo `event_id`. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và ràng buộc duy nhất trong CSDL, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
+**Nếu W1 chết trước khi ack:** RabbitMQ giao lại tin. Vì có thể giao lại khi chưa ack, hệ thống phải chống trùng theo `event_id`. Lưu bền trên một broker không bảo vệ được trường hợp mất toàn bộ máy/ổ đĩa. Việc “chỉ một hóa đơn” được bảo vệ bởi transaction và khóa chính `processed_events.event_id`, không phải nhờ tin chắc RabbitMQ chỉ giao một lần.
 
 > Tự kiểm tra: “Thêm W4 có làm một sự kiện tạo bốn hóa đơn không?” — Không. W4 cùng chia lượng việc của một queue; tổng số việc không tăng.
 
@@ -113,11 +114,14 @@ Một lượt TH301 có 3 tín chỉ × 450.000 đ = **1.350.000 đ**. Hóa đơ
 | Tin thiếu trường bắt buộc | Bị từ chối và vào hộp lỗi (DLQ), không thử lại vô hạn |
 | Broker ngừng | Academic vẫn lưu outbox; broker sống lại thì relay gửi bù |
 
-Trên web: **Chia việc = Message Queue**, **Gửi bản sao = Pub/Sub**. Muốn xem lại, mở **Kiểm thử → Kết quả lần gửi → Lần gửi muốn kiểm tra**: chọn đăng ký, hủy hoặc tin lỗi theo giờ gửi. Tại đây có **Theo dõi một sự kiện (Event ID)** và **Nhật ký** để truy từng tin. “Hoàn tất” nói về một lô; “Đạt” nói về từng yêu cầu đề. T3 và T6 cùng chạy tại **Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca**; máy chủ tự tạo môi trường riêng, không dừng demo. Mở ca để đọc bước thử và log, không cần tìm nút lỗi ở hai trang demo. Cần ít nhất một ca lỗi. Nút **Hiệu ứng** chỉ bật/tắt chuyển động; số liệu vẫn cập nhật. Không cần tải file để kiểm tra kết quả.
+**Hai việc ở trang 4:** mở **Bộ kiểm thử → Chạy toàn bộ 14 ca** để chạy T3/T6 và các tình huống khác. Mở **Kết quả lần gửi** để chọn lịch sử demo theo loại tin/giờ, truy Event ID rồi đọc Nhật ký. “Hoàn tất” nói về lô; “Đạt” cần bằng chứng theo yêu cầu.
+
+**Hai môi trường:** lab có broker, DB, log và hộp lỗi riêng. Tin lỗi T3 của lab xem ở **nhật ký T3**, không tìm trong tab Hộp lỗi của demo. Số tổng trên sơ đồ demo không tăng do bộ lab chạy. Nút **Hiệu ứng** chỉ tắt chuyển động, số liệu vẫn cập nhật.
+
 
 ## 6. Vai trò của Đăng trong hệ thống
 
-**Phần Đăng phụ trách:** làm cho sự kiện đi đúng đường, không mất việc khi có lỗi và có công cụ chứng minh kết quả. Trước khi đọc code, hãy tự kể lại mục 2–4 bằng hình.
+**Phần Đăng phụ trách:** làm cho sự kiện đi đúng đường, phục hồi được các lỗi đã thiết kế và có công cụ chứng minh kết quả. Trước khi đọc code, hãy tự kể lại mục 2–4 bằng hình.
 
 | Thành phần | Trách nhiệm | Khi nào coi là xong? |
 |---|---|---|
@@ -152,6 +156,7 @@ Không đọc cả thư mục một lúc. Với mỗi hàng sau, trả lời câ
 | 6 | `internal/finance/sqlite/repository.go` | Hóa đơn và dấu đã xử lý có chung transaction không? |
 | 7 | `cmd/verify/main.go` | So kết quả thực tế với tập sự kiện kỳ vọng ra sao? |
 | 8 | `cmd/dashboard/runs.go` | Vì sao CSDL mở chỉ đọc, và cần manifest đầy đủ? |
+| 9 | `cmd/dashboard/testlab.go`, `scripts/testlab.py` | Vì sao thử broker lỗi không ảnh hưởng demo? |
 
 ### Nhánh quyết định của consumer
 
@@ -160,6 +165,8 @@ Không đọc cả thư mục một lúc. Với mỗi hàng sau, trả lời câ
 3. Handler báo đã xử lý (`ErrDuplicate`) → ack, ghi chặn trùng.
 4. Lỗi xử lý lần đầu → trả lại queue.
 5. Giao lại vẫn lỗi → DLQ, tránh vòng lặp vô hạn.
+
+Cờ `Redelivered` cũng bật sau khi worker chết; nó không phải bộ đếm retry chính xác. Demo dùng cờ này để tránh lặp vô hạn. Hệ thống thật cần chính sách retry/độ trễ và số lần rõ ràng.
 
 Mất kết nối là lỗi của đường truyền: consumer phải nối lại. Đừng suy luận “tiến trình còn sống thì chắc đã nối RabbitMQ”; cần kiểm tra số consumer ở broker.
 
@@ -177,7 +184,7 @@ Chạy `go run ./cmd/verify -scenario work -run <run-id>` sau khi worker xử l�
 
 ### Buổi 2 — lỗi và tính đúng đắn
 
-Gửi lô rồi dừng đột ngột W1 bằng `scripts/stop.sh -9 W1`. Xem log `redelivered`, `duplicate` nếu có và số hóa đơn cuối. Bật lại bằng `scripts/start-all.sh`.
+Trên web mở **Kiểm thử → Bộ kiểm thử → Chạy toàn bộ 14 ca**. Đọc T2 và T11a/T11b để tìm tin giao lại và số hóa đơn. Nếu tự gây lỗi bằng lệnh, chỉ làm trong môi trường local riêng; không dừng worker/broker của demo công khai.
 
 Đọc cặp minh chứng T11a/T11b: T11a cố ý bỏ chống trùng, verify phát hiện hóa đơn lặp; ca thử đạt vì lỗi xuất hiện đúng như dự đoán. T11b bật chống trùng nên một event vẫn đúng một hóa đơn.
 
@@ -185,9 +192,9 @@ Gửi lô rồi dừng đột ngột W1 bằng `scripts/stop.sh -9 W1`. Xem log 
 
 Trong **môi trường demo riêng**, chạy ba subscriber gốc trước. Sau đó chạy `bin/audit-sub -queue audit.demo.<ma-duy-nhat>` để tạo queue mới. Gửi đăng ký: Audit nhận; gửi hủy: không nhận. Đối chiếu commit `90720a8`: chỉ thêm subscriber, không sửa Academic.
 
-Trên VPS, kiểm tra `pm2 ls` và `docker ps`; log dự án đọc bằng `pm2 logs thht27-academic --lines 30 --nostream`. Chỉ restart tiến trình cần thiết. Lần triển khai ngày 04/12 dùng SSH sẵn có; CI build/test đạt nhưng deploy tự động chưa có secrets VPS. Không nói CI đã tự deploy.
+Vận hành: phân biệt web/Dashboard với broker và worker. Đọc `scripts/testlab.py` và `cmd/dashboard/testlab.go`: lab chỉ chạy một job, không nhận lệnh tùy ý, không kế thừa DB/AMQP production. Một job mới lỗi khởi động phải báo lỗi, không lấy kết quả xanh của job cũ. Đổi web không cần dừng broker.
 
-**Bộ E2E có xóa dữ liệu demo.** Chạy ở môi trường riêng; không chạy trực tiếp vào production đang dùng. Bản Audit đã đạt 14/14 ca với RabbitMQ thật, có lưu nguồn và cách cô lập ở thư mục minh chứng mới.
+**Script E2E gốc có reset dữ liệu.** Lab tự cô lập trước khi gọi nó. [Minh chứng mới 05/12](https://github.com/DANG-PH/thht-27/tree/main/docs/evidence/2026-12-05-testlab) có trạng thái, log từng ca và SHA256 Academic trước/sau T6.
 
 ## 9. Cả ba người phải trả lời được
 
@@ -206,6 +213,8 @@ Trên VPS, kiểm tra `pm2 ls` và `docker ps`; log dự án đọc bằng `pm2 
 **7. RabbitMQ có tự bảo đảm nghiệp vụ chỉ chạy một lần không?** Không. Tin có thể giao lại khi chưa ack. Finance dùng idempotency để một event không tạo thêm hóa đơn.
 
 **8. Điều gì là bắt buộc, điều gì mở rộng?** Chủ đề 07 yêu cầu hai kịch bản, ID/log, nhận theo đăng ký và thêm subscriber. Hướng dẫn chung còn bắt buộc ít nhất một lỗi/ngoại lệ. Outbox, reconnect và thêm nhiều ca lỗi giúp giải thích độ tin cậy.
+
+**9. Vì sao chọn RabbitMQ?** Một broker minh họa trực tiếp cả queue chia việc và subscription nhận bản sao; có ack, routing, DLQ để quan sát. Không kết luận các công cụ khác không làm được. Khi cần replay lịch sử, xem lại lựa chọn; Redis Streams khác Redis Pub/Sub, JetStream khác NATS Core. So sánh chi tiết ở Chương 3 báo cáo.
 
 ### Tập nói bằng một ví dụ, không đọc định nghĩa
 
@@ -227,7 +236,7 @@ Trên VPS, kiểm tra `pm2 ls` và `docker ps`; log dự án đọc bằng `pm2 
 - [ ] Phân biệt tiếp nhận, confirm và xử lý/ack.
 - [ ] Chỉ được phần mình phụ trách và giải thích vì sao cần nó.
 - [ ] Demo đăng ký, hủy, mở bằng chứng; biết quay lại luồng chính khi có lỗi.
-- [ ] Dùng minh chứng mới, kiểm tra sức khỏe demo, điền MSSV thật vào báo cáo.
+- [ ] Mở đúng minh chứng 05/12, kiểm tra sức khỏe demo và thông tin nhóm trước bảo vệ.
 
 ### Khi quên thì mở đâu?
 
